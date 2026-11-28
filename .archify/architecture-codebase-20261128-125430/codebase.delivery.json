@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "c0632f17-09ca-4795-909e-1ce1523fcd74",
+  "status": "current",
+  "command": "deliver",
+  "type": "architecture",
+  "input": "D:\\el-sem-3\\.archify\\architecture-codebase-20261128-125430\\candidate.json",
+  "output": "D:\\el-sem-3\\.archify\\architecture-codebase-20261128-125430\\codebase.html",
+  "specification": {
+    "sha256": "6f0d5b1ed1dba364349570ef1c29e30dbbc8553508fb2382cbdc5700ab57dced",
+    "bytes": 3416
+  },
+  "artifact": {
+    "sha256": "00f7dd031a799f09524affc27a6f58104a7f5529d3345de3c03b5fc039e2b072",
+    "bytes": 947184
+  }
+}

@@ -1,5 +1,6 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { api, json } from '../services/api.js';
+import { buildQrSvgModel } from '../utils/qrSvg.js';
 
 export default function TelegramConnect({ workspaceId }) {
   const [status, setStatus] = useState(null);
@@ -8,13 +9,17 @@ export default function TelegramConnect({ workspaceId }) {
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
 
-  async function loadStatus() {
-    if (!workspaceId) return;
+  async function loadStatus({ silent = false } = {}) {
+    if (!workspaceId) return null;
     try {
       const data = await api(`/workspaces/${workspaceId}/telegram/status`);
       setStatus(data);
+      return data;
     } catch (cause) {
-      setError(cause.message || 'Could not check Telegram status');
+      if (!silent) {
+        setError(cause.message || 'Could not check Telegram status');
+      }
+      return null;
     }
   }
 
@@ -24,6 +29,24 @@ export default function TelegramConnect({ workspaceId }) {
     setNotice('');
     loadStatus();
   }, [workspaceId]);
+
+  // Auto-poll every 2.5s while an OTP link is active so scanning the QR on phone updates PC UI automatically
+  useEffect(() => {
+    if (!workspaceId || !linkData?.code || status?.linked) return undefined;
+    const timer = setInterval(async () => {
+      if (linkData.expiresAt && Date.now() > Date.parse(linkData.expiresAt)) {
+        setLinkData(null);
+        setNotice('Link code expired. Generate a fresh code to connect.');
+        return;
+      }
+      const next = await loadStatus({ silent: true });
+      if (next?.linked) {
+        setLinkData(null);
+        setNotice('Telegram connected automatically! You can now chat with the Fin-RAG bot.');
+      }
+    }, 2500);
+    return () => clearInterval(timer);
+  }, [workspaceId, linkData?.code, linkData?.expiresAt, status?.linked]);
 
   async function generateCode() {
     setBusy(true);
@@ -62,6 +85,10 @@ export default function TelegramConnect({ workspaceId }) {
       .then(() => setNotice('Copied /link command to clipboard.'))
       .catch(() => setError('Copy failed. Select and copy the command manually.'));
   }
+
+  const botUsername = linkData?.botUsername || status?.botUsername || '';
+  const qrTarget = linkData?.deepLink || (linkData?.code ? `/link ${linkData.code}` : '');
+  const qrModel = useMemo(() => (qrTarget ? buildQrSvgModel(qrTarget) : null), [qrTarget]);
 
   return (
     <section className="card">
@@ -105,20 +132,57 @@ export default function TelegramConnect({ workspaceId }) {
 
       {linkData && (
         <div className="decision-notice" style={{ marginTop: 12 }}>
-          {linkData.deepLink && (
-            <p>
-              <a className="kavach-btn-dark" href={linkData.deepLink} target="_blank" rel="noopener noreferrer">
-                Open in Telegram &amp; Link Automatically
-              </a>
-            </p>
-          )}
-          <label>
-            Or send this one-time command to {linkData.botUsername ? `@${linkData.botUsername}` : 'the bot'} in a private DM:
-            <input readOnly value={`/link ${linkData.code}`} onFocus={e => e.target.select()} />
-          </label>
-          <div className="form-actions" style={{ marginTop: 8 }}>
-            <button type="button" className="secondary" onClick={copyCommand}>Copy command</button>
-            <button type="button" className="secondary" onClick={loadStatus}>I have linked · Refresh status</button>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 20, alignItems: 'center' }}>
+            {qrModel && (
+              <div
+                style={{
+                  background: '#ffffff',
+                  padding: 10,
+                  borderRadius: 10,
+                  border: '1px solid #d5ddd8',
+                  textAlign: 'center',
+                  flex: '0 0 auto',
+                }}
+              >
+                <svg
+                  width="168"
+                  height="168"
+                  viewBox={qrModel.viewBox}
+                  role="img"
+                  aria-label="QR code to link Telegram Fin-RAG bot"
+                  style={{ display: 'block' }}
+                >
+                  <rect width={qrModel.size} height={qrModel.size} fill="#ffffff" />
+                  <path d={qrModel.pathData} fill="#111a17" />
+                </svg>
+                <small style={{ display: 'block', marginTop: 6, color: '#16332d', fontWeight: 600 }}>
+                  On PC? Scan with phone
+                </small>
+              </div>
+            )}
+
+            <div style={{ flex: '1 1 240px', minWidth: 0 }}>
+              {linkData.deepLink && (
+                <p style={{ marginTop: 0 }}>
+                  <a className="kavach-btn-dark" href={linkData.deepLink} target="_blank" rel="noopener noreferrer">
+                    Open in Telegram &amp; Link Automatically
+                  </a>
+                </p>
+              )}
+              <label>
+                Or send this one-time command to {botUsername ? `@${botUsername}` : 'the bot'} in a private DM:
+                <input readOnly value={`/link ${linkData.code}`} onFocus={e => e.target.select()} />
+              </label>
+              <div className="form-actions" style={{ marginTop: 8 }}>
+                <button type="button" className="secondary" onClick={copyCommand}>Copy command</button>
+                <button type="button" className="secondary" onClick={() => loadStatus()}>I have linked · Refresh status</button>
+              </div>
+              {!status?.linked && (
+                <p className="decision-muted" style={{ marginBottom: 0, marginTop: 8 }}>
+                  Waiting for Telegram <code>/start</code>… checking automatically every 2.5s.
+                </p>
+              )}
+            </div>
           </div>
         </div>
       )}
