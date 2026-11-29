@@ -1,4 +1,4 @@
-﻿# Dependencies
+# Dependencies
 node_modules/
 .pnp
 .pnp.js
@@ -45,7 +45,13 @@ Thumbs.db
 *.swp
 *.swo
 
-# Local database backups
+# Local database & generated tool/scratch outputs
 /backups/
 *.archive.gz
 .data/
+.archify/
+.hallmark/
+.tmp/
+tmp/
+output/
+MSME Cash Flow Dashboard/

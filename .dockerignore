@@ -2,3 +2,10 @@
 **/dist
 .git
 .env*
+.data
+.archify
+.hallmark
+.tmp
+tmp
+output
+MSME Cash Flow Dashboard

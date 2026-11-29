@@ -6,6 +6,7 @@ import AsyncActionButton from '../components/AsyncActionButton.jsx';
 import BankReconciliation from '../components/BankReconciliation.jsx';
 import BusinessAccess from '../components/BusinessAccess.jsx';
 import TelegramConnect from '../components/TelegramConnect.jsx';
+import TrustCenter from '../components/TrustCenter.jsx';
 
 const fields = ['externalId', 'counterparty', 'amountInr', 'settledInr', 'dueDate', 'expectedDate', 'status',
   'mandatory', 'negotiable', 'discretionary', 'maxExtensionDays', 'earliestCollectionDate',
@@ -228,6 +229,7 @@ export default function SetupImport({ workspaceId, onWorkspaceCreated, businessR
     {workspaceId && <BankReconciliation key={`bank-${workspaceId}`} workspaceId={workspaceId} refreshKey={refreshKey} onChanged={() => setRefreshKey(value => value + 1)} />}
     {workspaceId && businessRole === 'owner' && <BusinessAccess key={`access-${workspaceId}`} workspaceId={workspaceId} />}
     {workspaceId && <TelegramConnect key={`telegram-${workspaceId}`} workspaceId={workspaceId} />}
+    <TrustCenter key={`trust-${workspaceId}`} workspaceId={workspaceId} businessRole={businessRole} />
     {message && <p role="status" className="notice">{t(message)}</p>}
   </section>;
 }
