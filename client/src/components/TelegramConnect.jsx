@@ -94,7 +94,7 @@ export default function TelegramConnect({ workspaceId }) {
     <section className="card">
       <h2>Remote Telegram Fin-RAG</h2>
       <p>
-        Link your personal Telegram DM to query your live invoices, payables, and 90-day cash outlook remotely.
+        Link your personal Telegram DM to query your live invoices, payables, and 90-day cash outlook remotely via text or voice notes.
         Only your authorized workspaces are reachable, and group chats are blocked.
       </p>
 

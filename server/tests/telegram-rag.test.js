@@ -14,6 +14,23 @@ import SecurityEvent from '../src/models/SecurityEvent.js';
 import { resetRateLimiters } from '../src/middleware/rateLimit.js';
 import { getTelegramWebhookSecret, resetTelegramRuntimeState } from '../src/services/ai/telegramCopilot.js';
 
+const geminiState = vi.hoisted(() => ({
+  handler: null,
+}));
+
+vi.mock('@google/genai', () => ({
+  GoogleGenAI: class MockGoogleGenAI {
+    constructor() {
+      this.models = {
+        generateContent: async (req) => {
+          if (geminiState.handler) return geminiState.handler(req);
+          return { text: '' };
+        },
+      };
+    }
+  },
+}));
+
 let mongo;
 let seq = 0;
 let updateSeq = 1000;
@@ -36,6 +53,7 @@ beforeAll(async () => {
 beforeEach(async () => {
   resetRateLimiters();
   resetTelegramRuntimeState();
+  geminiState.handler = null;
   vi.stubEnv('TELEGRAM_BOT_TOKEN', '123456:fake-telegram-token');
   vi.stubEnv('TELEGRAM_BOT_USERNAME', 'kavach_test_bot');
   vi.stubEnv('GEMINI_API_KEY', '');
@@ -85,13 +103,20 @@ async function createWorkspace(client, name, openingCashPaise = 250_000) {
   return res.body.workspace;
 }
 
-function mockTelegramFetch() {
+function mockTelegramFetch({ filePath = 'voice/msg_1.oga', audioBytes = Buffer.from('OggS-fake-audio') } = {}) {
   const sent = [];
   const fetchSpy = vi.fn(async (url, init) => {
     const target = String(url);
     if (target.includes('/sendMessage')) {
       const payload = JSON.parse(init.body);
       sent.push(payload);
+      return new Response(JSON.stringify({ ok: true }), { status: 200 });
+    }
+    if (target.includes('/getFile')) {
+      return new Response(JSON.stringify({ ok: true, result: { file_id: 'voice-1', file_path: filePath } }), { status: 200 });
+    }
+    if (target.includes('/file/bot')) {
+      return new Response(audioBytes, { status: 200, headers: { 'Content-Length': String(audioBytes.length) } });
     }
     return new Response(JSON.stringify({ ok: true, result: { username: 'kavach_test_bot' } }), { status: 200 });
   });
@@ -99,7 +124,7 @@ function mockTelegramFetch() {
   return sent;
 }
 
-function postWebhook({ chatId, text, type = 'private', username = 'owner_tg', secret = getTelegramWebhookSecret() }) {
+function postWebhook({ chatId, text, voice, type = 'private', username = 'owner_tg', secret = getTelegramWebhookSecret() }) {
   return request(app)
     .post('/api/webhooks/telegram')
     .set('X-Telegram-Bot-Api-Secret-Token', secret)
@@ -110,7 +135,8 @@ function postWebhook({ chatId, text, type = 'private', username = 'owner_tg', se
         from: { id: chatId, first_name: 'Owner', username },
         chat: { id: chatId, type },
         date: 1795860000,
-        text,
+        ...(text !== undefined ? { text } : {}),
+        ...(voice !== undefined ? { voice } : {}),
       },
     });
 }
@@ -251,4 +277,73 @@ it('revokes remote Telegram access immediately on password change, /unlink, or a
   await authed(owner, 'delete', '/api/auth/account', { currentPassword: 'New Password 2026!' }).expect(204);
   expect(await TelegramLink.countDocuments({ chatId: 7772 })).toBe(0);
   expect(await TelegramLinkCode.countDocuments({})).toBe(0);
+});
+
+it('transcribes authorized Telegram voice notes via Gemini multimodal, enforces size/auth/path safety, and answers from workspace RAG', async () => {
+  const sent = mockTelegramFetch();
+
+  // Unlinked voice note fails closed before downloading any audio
+  const unlinkedRes = await postWebhook({
+    chatId: 9100,
+    voice: { file_id: 'v-unauth', duration: 5, mime_type: 'audio/ogg', file_size: 12000 },
+  }).expect(200);
+  expect(unlinkedRes.body.handled).toBe('unauthorized');
+
+  const owner = await registerUser('Voice Owner');
+  const ws = await createWorkspace(owner, 'Voice Textiles');
+  await CashItem.create({
+    workspaceId: ws.id,
+    category: 'receivable',
+    externalId: 'INV-VOICE-1',
+    counterparty: 'Deccan Garments',
+    sourceSystem: 'manual',
+    amountPaise: 240_000_00,
+    dueDate: '2026-11-01',
+    expectedDate: '2026-11-15',
+    confidenceState: 'verified',
+  });
+
+  const issued = await authed(owner, 'post', `/api/workspaces/${ws.id}/telegram/link-code`, {}).expect(201);
+  await postWebhook({ chatId: 7779, text: `/link ${issued.body.code}` }).expect(200);
+
+  // Oversized / over-duration voice note rejected without download
+  const tooLong = await postWebhook({
+    chatId: 7779,
+    voice: { file_id: 'v-long', duration: 180, mime_type: 'audio/ogg', file_size: 50000 },
+  }).expect(200);
+  expect(tooLong.body.handled).toBe('voice_too_large');
+
+  // Missing GEMINI_API_KEY gracefully prompts user to type
+  const noKey = await postWebhook({
+    chatId: 7779,
+    voice: { file_id: 'v-nokey', duration: 6, mime_type: 'audio/ogg', file_size: 15000 },
+  }).expect(200);
+  expect(noKey.body.handled).toBe('voice_unconfigured');
+
+  // With GEMINI_API_KEY configured, transcribes audio + queries workspace RAG
+  vi.stubEnv('GEMINI_API_KEY', 'fake-gemini-key');
+  geminiState.handler = async (req) => {
+    if (Array.isArray(req.contents)) {
+      return { text: 'Deccan Garments ka kitna overdue hai?' };
+    }
+    return { text: '' }; // fall back cleanly to deterministic RAG answer on workspace records
+  };
+
+  const voiceOk = await postWebhook({
+    chatId: 7779,
+    voice: { file_id: 'v-valid', duration: 8, mime_type: 'audio/ogg; codecs=opus', file_size: 18000 },
+  }).expect(200);
+  expect(voiceOk.body.handled).toBe('voice_answered');
+  expect(voiceOk.body.transcript).toBe('Deccan Garments ka kitna overdue hai?');
+  expect(sent.at(-1).text).toContain('Deccan Garments ka kitna overdue hai?');
+  expect(sent.at(-1).text).toContain('Voice Textiles');
+  expect(sent.at(-1).text).toContain('Deccan Garments');
+
+  // Suspicious file_path traversal returned by Telegram metadata is blocked
+  mockTelegramFetch({ filePath: '../secret.txt' });
+  const badPath = await postWebhook({
+    chatId: 7779,
+    voice: { file_id: 'v-badpath', duration: 4, mime_type: 'audio/ogg', file_size: 9000 },
+  }).expect(200);
+  expect(badPath.body.handled).toBe('voice_error');
 });
