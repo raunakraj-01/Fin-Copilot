@@ -14,6 +14,7 @@ import TelegramLinkCode from '../../models/TelegramLinkCode.js';
 import { tokenHash, clientOrigin } from '../auth.js';
 import { appendSecurityEvent } from '../audit.js';
 import { answerChat, maskPII } from './copilot.js';
+import { generateText, isGeminiConfigured, minimalThinking } from './llmClient.js';
 
 const LINK_CODE_TTL_MS = 10 * 60 * 1000;
 const SEEN_UPDATE_TTL_MS = 10 * 60 * 1000;
@@ -345,14 +346,10 @@ async function downloadTelegramAudio(fileId, token) {
 }
 
 async function transcribeVoiceBuffer(buffer, mimeType) {
-  const apiKey = process.env.GEMINI_API_KEY;
-  if (!apiKey) return { unavailable: true, transcript: '' };
+  if (!isGeminiConfigured()) return { unavailable: true, transcript: '' };
 
-  const { GoogleGenAI } = await import('@google/genai');
-  const ai = new GoogleGenAI({ apiKey });
-  const model = process.env.GEMINI_MODEL || 'gemini-3.5-flash';
-  const response = await ai.models.generateContent({
-    model,
+  const result = await generateText({
+    purpose: 'voice_transcription',
     contents: [
       {
         role: 'user',
@@ -372,10 +369,12 @@ async function transcribeVoiceBuffer(buffer, mimeType) {
     config: {
       temperature: 0,
       maxOutputTokens: 300,
+      thinkingConfig: minimalThinking(),
     },
+    timeoutMs: 20000,
   });
 
-  return { unavailable: false, transcript: String(response?.text || '').trim().slice(0, 2000) };
+  return { unavailable: false, transcript: String(result?.text || '').slice(0, 2000) };
 }
 
 async function handleLinkCommand(chatId, msg, codeArg, token) {
