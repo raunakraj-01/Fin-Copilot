@@ -111,10 +111,43 @@ function evaluateScenario(message, context, forecast) {
   return null;
 }
 
+// Whole-message greetings and thanks: answered instantly, without Gemini or ledger sources.
+const SMALL_TALK = /^(?:hi+|hii+|hello+|hey+|hola|namaste|namaskar|namaskara|ram\s*ram|good\s*(?:morning|afternoon|evening)|thanks?(?:\s*you)?|thank\s*u|ty|ok(?:ay)?|cool|great|नमस्ते|धन्यवाद|ನಮಸ್ಕಾರ)(?:\s+(?:there|bot|copilot|ji|sir))?[\s!.,🙏👋]*$/i;
+
+function greetingReply(message, health, debtors) {
+  const thanks = /thank|thanks|ty\b|धन्यवाद|ok|okay|cool|great/i.test(message);
+  const topDebtor = [...debtors].sort((a, b) => (b.amountPaise - (b.settledPaise || 0)) - (a.amountPaise - (a.settledPaise || 0)))[0]?.counterparty;
+  const status = health.firstNegativeDate !== 'None in 90 days'
+    ? `Heads up: cash is ${health.currentCash} today, but the forecast turns negative on ${health.firstNegativeDate} and bottoms out at ${health.lowestForecastCash} on ${health.lowestCashDate}.`
+    : `Cash is ${health.currentCash} today, and the lowest point in the next 90 days is ${health.lowestForecastCash} on ${health.lowestCashDate}.`;
+  return [
+    thanks ? 'You are welcome! Ask me anything else about your cash.' : 'Hello! I am your cash copilot.',
+    status,
+    'You can ask me things like:',
+    '- Who owes me money?',
+    '- Should I take a 5 lakh order on 60 days credit?',
+    `- What if ${topDebtor || 'my biggest customer'} pays 30 days late?`,
+    '- What should I do about my cash shortfall?',
+  ].join('\n');
+}
+
+function rememberTurn(key, active, { entity, message, reply }) {
+  if (sessions.size >= MAX_COPILOT_SESSIONS && !sessions.has(key)) {
+    const oldestKey = sessions.keys().next().value;
+    if (oldestKey !== undefined) sessions.delete(oldestKey);
+  }
+  sessions.set(key, {
+    entity,
+    updatedAt: Date.now(),
+    history: [...(active?.history || []), { role: 'user', content: message }, { role: 'assistant', content: reply }].slice(-6),
+  });
+}
+
 function localIntent(message) {
   if (/what\s*if|if\s*i|suppose|assuming|debt.*order|order.*debt|stoppage|shut.*down|bankrupt|crisis|agar|kya\s*hoga/i.test(message)) return 'scenario';
   if (/message|whatsapp|remind|मैसेज|संदेश/i.test(message)) return 'message';
   if (/should\s*i|what\s*should|advi[cs]e|suggest|recommend|kya\s*kar(?:u|un|na|e)|help\s*me\s*decide|strategy|सलाह|क्या\s*करूं/i.test(message)) return 'advisory';
+  if (/\b(?:can|could)\s*i\b|how\s*much\s*(?:can|could|should|more)|\b(?:minimum|maximum|afford|borrow|loan|debt|headroom|spare)\b|safe\s*to|kitna\s*(?:le|kharch)/i.test(message)) return 'advisory';
   if (/43b|msme|supplier|deadline|भुगतान|देय/i.test(message)) return 'deadlines';
   if (/order|advance|ऑर्डर|एडवांस/i.test(message)) return 'order';
   if (/overdue|collect|receiv|invoice|customer|बकाया|पैसा.*आएगा/i.test(message)) return 'collections';
@@ -283,7 +316,8 @@ export async function answerChat(workspaceId, { message, sessionId }) {
   const key = `${workspaceId}:${sessionId}`;
   const previous = sessions.get(key);
   const active = previous && Date.now() - previous.updatedAt < ttl ? previous : null;
-  const selected = await intent(message);
+  const smallTalk = SMALL_TALK.test(message.trim());
+  const selected = smallTalk ? 'greeting' : await intent(message);
 
   const open = context.cashItems.filter(item => !['paid', 'cancelled'].includes(item.status) && item.amountPaise > (item.settledPaise || 0));
   const debtors = open.filter(item => item.category === 'receivable');
@@ -307,6 +341,16 @@ export async function answerChat(workspaceId, { message, sessionId }) {
 
   const forecast = buildForecast(context);
   const health = buildWorkspaceHealthSummary(context, forecast);
+
+  if (smallTalk) {
+    const reply = greetingReply(message, health, debtors);
+    rememberTurn(key, active, { entity: active?.entity, message, reply });
+    return {
+      reply, facts: [{ label: 'Cash in bank', value: health.currentCash }, { label: 'Lowest 90-day cash', value: health.lowestForecastCash }],
+      tool: 'greeting', mode: 'offline-rag', sources: [], answerStyle: 'greeting',
+      assumptions: ['Based on workspace records and the 90-day forecast'],
+    };
+  }
 
   let reply, facts = [], tool = selected;
   let computed = false; // true once an engine (not a template) produced the answer
@@ -355,7 +399,11 @@ export async function answerChat(workspaceId, { message, sessionId }) {
     }
   } else if (selected === 'advisory') {
     tool = 'advisory';
-    reply = `Cash in bank is ${health.currentCash} against a safety reserve of ${health.minReserve}. Over the next 90 days the lowest forecast balance is ${health.lowestForecastCash} on ${health.lowestCashDate} (first negative date: ${health.firstNegativeDate}). Open receivables total ${health.totalReceivablesPending} across ${health.openReceivablesCount} invoice(s), ${health.overdueReceivablesCount} overdue; open payables total ${health.totalPayablesDue} across ${health.openPayablesCount} bill(s), ${health.overduePayablesCount} overdue.`;
+    const headroomPaise = forecast.risk.worstCashPaise - (context.minimumReservePaise || 0);
+    const headroom = headroomPaise > 0
+      ? `You have ${money(headroomPaise)} of room: that is the most in extra payments or new debt you can take on before ${health.lowestCashDate} without dropping below your ${health.minReserve} reserve.`
+      : `You have no spare room right now. At its lowest point on ${health.lowestCashDate} the forecast is ${money(-headroomPaise)} short of your ${health.minReserve} reserve, so avoid new debt or optional spending until that gap is covered.`;
+    reply = `${headroom}\nCash in bank is ${health.currentCash} against a safety reserve of ${health.minReserve}. Over the next 90 days the lowest forecast balance is ${health.lowestForecastCash} on ${health.lowestCashDate} (first negative date: ${health.firstNegativeDate}). Open receivables total ${health.totalReceivablesPending} across ${health.openReceivablesCount} invoice(s), ${health.overdueReceivablesCount} overdue; open payables total ${health.totalPayablesDue} across ${health.openPayablesCount} bill(s), ${health.overduePayablesCount} overdue.`;
     facts = [
       { label: 'Current Cash', value: health.currentCash },
       { label: 'Lowest 90-Day Cash', value: health.lowestForecastCash },
@@ -466,15 +514,7 @@ ${fence(message)}
     }
   }
 
-  if (sessions.size >= MAX_COPILOT_SESSIONS && !sessions.has(key)) {
-    const oldestKey = sessions.keys().next().value;
-    if (oldestKey !== undefined) sessions.delete(oldestKey);
-  }
-  sessions.set(key, {
-    entity: named?.counterparty || entity || active?.entity,
-    updatedAt: Date.now(),
-    history: [...(active?.history || []), { role: 'user', content: message }, { role: 'assistant', content: reply }].slice(-6),
-  });
+  rememberTurn(key, active, { entity: named?.counterparty || entity || active?.entity, message, reply });
 
   return {
     reply,

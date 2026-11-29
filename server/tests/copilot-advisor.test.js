@@ -140,3 +140,48 @@ it('advisor tools validate inputs and fail softly', async () => {
   expect(overview.cashInBank).toBe('₹1,00,000.00');
   expect(overview.largestPaymentsNext30Days[0].to).toBe('Steel Supplier');
 });
+
+it('falls back to the backup model when the primary model is overloaded', async () => {
+  vi.stubEnv('GEMINI_API_KEY', 'test-gemini-key');
+  vi.stubEnv('GEMINI_MODEL', 'gemini-3.5-flash');
+  const overloaded = () => Promise.reject(Object.assign(new Error('This model is currently experiencing high demand.'), { status: 503 }));
+  generateContentMock.mockImplementation(req => (req.model === 'gemini-3.5-flash'
+    ? overloaded()
+    : Promise.resolve({ text: req.config.systemInstruction ? 'Acme Traders owes ₹80,000.00.' : 'collections' })));
+  const answer = await answerChat(workspaceId, { sessionId: session(), message: 'How much does Acme Traders owe?' });
+  expect(answer.mode).toBe('gemini-rag');
+  expect(answer.model).toBe('gemini-2.5-flash');
+  const backupCall = generateContentMock.mock.calls.find(([req]) => req.model === 'gemini-2.5-flash')[0];
+  // Thinking settings are translated for the 2.x model family.
+  expect(backupCall.config.thinkingConfig).toEqual({ thinkingBudget: 0 });
+});
+
+it('does not fall back on errors that another model cannot fix', async () => {
+  vi.stubEnv('GEMINI_API_KEY', 'test-gemini-key');
+  generateContentMock.mockRejectedValue(Object.assign(new Error('API key not valid'), { status: 400 }));
+  const answer = await answerChat(workspaceId, { sessionId: session(), message: 'How much does Acme Traders owe?' });
+  expect(answer.mode).toBe('offline-rag');
+  expect(generateContentMock.mock.calls.every(([req]) => req.model !== 'gemini-2.5-flash')).toBe(true);
+});
+
+it('answers greetings instantly with a cash snapshot and no Gemini call or sources', async () => {
+  vi.stubEnv('GEMINI_API_KEY', 'test-gemini-key');
+  for (const message of ['Hi', 'Hello!', 'namaste ji', 'Thanks']) {
+    const answer = await answerChat(workspaceId, { sessionId: session(), message });
+    expect(answer.tool).toBe('greeting');
+    expect(answer.sources).toEqual([]);
+    expect(answer.reply).toContain('Cash is ₹1,00,000.00 today');
+    expect(answer.reply).toContain('What if Acme Traders pays 30 days late?');
+  }
+  expect(generateContentMock).not.toHaveBeenCalled();
+  // A greeting followed by a real question is not small talk.
+  expect((await answerChat(workspaceId, { sessionId: session(), message: 'hi, who owes me money?' })).tool).not.toBe('greeting');
+});
+
+it('treats "how much debt can I have" as advice and answers with the spare room', async () => {
+  vi.stubEnv('GEMINI_API_KEY', '');
+  const answer = await answerChat(workspaceId, { sessionId: session(), message: 'What is the minimum debt i can have' });
+  expect(answer.answerStyle).toBe('advisor');
+  expect(answer.reply).toMatch(/room|reserve/);
+  expect(answer.reply).not.toMatch(/^Cash first turns negative/);
+});

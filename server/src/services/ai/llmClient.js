@@ -1,7 +1,9 @@
-// Single entry point for Gemini calls: one client per key, one default model,
-// a hard timeout, and failure logging that never includes the key or prompt.
+// Single entry point for Gemini calls: one client per key, a primary model with
+// automatic fallback when it is overloaded, a hard deadline, and failure logging
+// that never includes the key or prompt.
 
 export const DEFAULT_GEMINI_MODEL = 'gemini-3.5-flash';
+export const DEFAULT_FALLBACK_MODEL = 'gemini-2.5-flash';
 export const DEFAULT_TIMEOUT_MS = 8000;
 
 let cached = null; // { apiKey, client }
@@ -14,10 +16,36 @@ export function geminiModel() {
   return process.env.GEMINI_MODEL || DEFAULT_GEMINI_MODEL;
 }
 
+// Primary model first, then fallbacks. GEMINI_FALLBACK_MODEL accepts a comma list, or "none".
+export function geminiModels() {
+  const primary = geminiModel();
+  const configured = process.env.GEMINI_FALLBACK_MODEL;
+  const fallbacks = configured === undefined || configured === ''
+    ? [DEFAULT_FALLBACK_MODEL]
+    : configured.trim().toLowerCase() === 'none' ? [] : configured.split(',').map(m => m.trim()).filter(Boolean);
+  return [primary, ...fallbacks.filter(m => m !== primary)];
+}
+
+const isGemini2 = model => /^gemini-2\./.test(model);
+
 // Gemini 2.x accepts thinkingBudget: 0; Gemini 3.5+ rejects thinkingBudget and
 // uses thinkingLevel instead. Short structured calls should spend no tokens thinking.
 export function minimalThinking(model = geminiModel()) {
-  return /^gemini-2\./.test(model) ? { thinkingBudget: 0 } : { thinkingLevel: 'MINIMAL' };
+  return isGemini2(model) ? { thinkingBudget: 0 } : { thinkingLevel: 'MINIMAL' };
+}
+
+// Translates a thinking setting written for one model family to the model actually called.
+function adaptThinking(config, model) {
+  const thinking = config.thinkingConfig;
+  if (!thinking) return config;
+  if (isGemini2(model) && thinking.thinkingLevel) {
+    const budget = { MINIMAL: 0, LOW: 1024, MEDIUM: 4096, HIGH: 8192 }[thinking.thinkingLevel] ?? 1024;
+    return { ...config, thinkingConfig: { thinkingBudget: budget } };
+  }
+  if (!isGemini2(model) && thinking.thinkingBudget !== undefined) {
+    return { ...config, thinkingConfig: { thinkingLevel: thinking.thinkingBudget === 0 ? 'MINIMAL' : 'LOW' } };
+  }
+  return config;
 }
 
 async function getClient() {
@@ -43,6 +71,15 @@ function describeError(error, started) {
   };
 }
 
+// Overloaded, rate-limited, server-side or retired-model errors: worth trying the next model.
+function shouldTryNextModel(error) {
+  const status = Number(error?.status ?? error?.code);
+  if ([404, 429, 500, 503].includes(status)) return true;
+  return /UNAVAILABLE|RESOURCE_EXHAUSTED|overloaded|high demand|no longer available/i.test(String(error?.message || ''));
+}
+
+const timeoutError = ms => Object.assign(new Error(`timed out after ${ms}ms`), { name: 'TimeoutError' });
+
 // One generateContent call that rejects with TimeoutError and aborts the request after timeoutMs.
 async function callModel(client, { model, contents, config, timeoutMs }) {
   const controller = new AbortController();
@@ -51,16 +88,33 @@ async function callModel(client, { model, contents, config, timeoutMs }) {
     const timeout = new Promise((_, reject) => {
       timer = setTimeout(() => {
         controller.abort();
-        reject(Object.assign(new Error(`timed out after ${timeoutMs}ms`), { name: 'TimeoutError' }));
+        reject(timeoutError(timeoutMs));
       }, timeoutMs);
     });
     return await Promise.race([
-      client.models.generateContent({ model, contents, config: { ...config, abortSignal: controller.signal } }),
+      client.models.generateContent({ model, contents, config: { ...adaptThinking(config, model), abortSignal: controller.signal } }),
       timeout,
     ]);
   } finally {
     clearTimeout(timer);
   }
+}
+
+// Tries each model in turn until one responds, all within one deadline.
+async function callWithFallback(client, { purpose, models, contents, config, deadline, started }) {
+  let lastError;
+  for (const model of models) {
+    const remaining = deadline - Date.now();
+    if (remaining <= 0) throw lastError || timeoutError(deadline - started);
+    try {
+      return { response: await callModel(client, { model, contents, config, timeoutMs: remaining }), model };
+    } catch (error) {
+      lastError = error;
+      if (!shouldTryNextModel(error) || model === models.at(-1)) throw Object.assign(error, { model });
+      logLlmIssue(purpose, model, { ...describeError(error, started), next: 'trying fallback model' });
+    }
+  }
+  throw lastError;
 }
 
 /**
@@ -71,10 +125,11 @@ async function callModel(client, { model, contents, config, timeoutMs }) {
 export async function generateText({ purpose, contents, config = {}, timeoutMs = DEFAULT_TIMEOUT_MS }) {
   const client = await getClient();
   if (!client) return null;
-  const model = geminiModel();
   const started = Date.now();
   try {
-    const response = await callModel(client, { model, contents, config, timeoutMs });
+    const { response, model } = await callWithFallback(client, {
+      purpose, models: geminiModels(), contents, config, deadline: started + timeoutMs, started,
+    });
     const text = response?.text?.trim();
     const finishReason = response?.candidates?.[0]?.finishReason;
     if (!text) {
@@ -83,7 +138,7 @@ export async function generateText({ purpose, contents, config = {}, timeoutMs =
     }
     return { text, model, finishReason };
   } catch (error) {
-    logLlmIssue(purpose, model, describeError(error, started));
+    logLlmIssue(purpose, error?.model || geminiModel(), describeError(error, started));
     return null;
   }
 }
@@ -93,28 +148,30 @@ export async function generateText({ purpose, contents, config = {}, timeoutMs =
  * `runTool(name, args)` executes a call and returns a JSON-serialisable result.
  * Returns { text, model, finishReason, toolCalls: [{ name, args, result }] } or null.
  * The whole exchange shares one deadline; after maxToolRounds the model must answer.
+ * The first round may fall back to another model; later rounds stay on that model.
  */
 export async function generateWithTools({
   purpose, contents, config = {}, functionDeclarations, runTool, maxToolRounds = 3, timeoutMs = 30000,
 }) {
   const client = await getClient();
   if (!client) return null;
-  const model = geminiModel();
   const started = Date.now();
   const deadline = started + timeoutMs;
   const conversation = [...contents];
   const toolCalls = [];
+  let models = geminiModels();
   try {
     for (let round = 0; ; round += 1) {
-      const remaining = deadline - Date.now();
-      if (remaining <= 0) throw Object.assign(new Error(`timed out after ${timeoutMs}ms`), { name: 'TimeoutError' });
       const allowTools = round < maxToolRounds;
-      const response = await callModel(client, {
-        model,
+      const { response, model } = await callWithFallback(client, {
+        purpose,
+        models,
         contents: conversation,
         config: allowTools ? { ...config, tools: [{ functionDeclarations }] } : config,
-        timeoutMs: remaining,
+        deadline,
+        started,
       });
+      models = [model];
       const calls = allowTools ? (response?.functionCalls || []) : [];
       if (!calls.length) {
         const text = response?.text?.trim();
@@ -138,7 +195,7 @@ export async function generateWithTools({
       conversation.push({ role: 'user', parts: responses });
     }
   } catch (error) {
-    logLlmIssue(purpose, model, { ...describeError(error, started), toolCalls: toolCalls.length });
+    logLlmIssue(purpose, error?.model || models[0], { ...describeError(error, started), toolCalls: toolCalls.length });
     return null;
   }
 }
