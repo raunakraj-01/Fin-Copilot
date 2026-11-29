@@ -6,7 +6,7 @@ import app from '../src/app.js';
 import Workspace from '../src/models/Workspace.js';
 import CashItem from '../src/models/CashItem.js';
 import { maskPII } from '../src/services/ai/copilot.js';
-import { generateText } from '../src/services/ai/llmClient.js';
+import { generateText, resetModelHealth } from '../src/services/ai/llmClient.js';
 import { checkGrounding, toPlainText } from '../src/services/ai/grounding.js';
 
 const { generateContentMock } = vi.hoisted(() => ({
@@ -25,6 +25,7 @@ let mongo, workspaceId;
 afterEach(() => {
   generateContentMock.mockReset();
   vi.unstubAllEnvs();
+  resetModelHealth();
   vi.unstubAllGlobals();
 });
 beforeAll(async () => {

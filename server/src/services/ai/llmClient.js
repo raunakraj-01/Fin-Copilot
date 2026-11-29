@@ -71,11 +71,31 @@ function describeError(error, started) {
   };
 }
 
-// Overloaded, rate-limited, server-side or retired-model errors: worth trying the next model.
+// Overloaded, rate-limited, hanging, server-side or retired-model errors: worth trying the next model.
 function shouldTryNextModel(error) {
+  if (error?.name === 'TimeoutError') return true;
   const status = Number(error?.status ?? error?.code);
   if ([404, 429, 500, 503].includes(status)) return true;
   return /UNAVAILABLE|RESOURCE_EXHAUSTED|overloaded|high demand|no longer available/i.test(String(error?.message || ''));
+}
+
+// A model that just hung or was overloaded is tried last for a while, so later
+// requests go straight to a model that is answering.
+export const MODEL_COOLDOWN_MS = 5 * 60 * 1000;
+const cooldownUntil = new Map();
+
+function markUnhealthy(model) {
+  cooldownUntil.set(model, Date.now() + MODEL_COOLDOWN_MS);
+}
+
+function healthyFirst(models) {
+  const now = Date.now();
+  const cooling = model => (cooldownUntil.get(model) || 0) > now;
+  return [...models.filter(m => !cooling(m)), ...models.filter(cooling)];
+}
+
+export function resetModelHealth() {
+  cooldownUntil.clear();
 }
 
 const timeoutError = ms => Object.assign(new Error(`timed out after ${ms}ms`), { name: 'TimeoutError' });
@@ -101,17 +121,25 @@ async function callModel(client, { model, contents, config, timeoutMs }) {
 }
 
 // Tries each model in turn until one responds, all within one deadline.
+// While a backup remains, a model gets at most half the remaining time, so a hang
+// cannot use up the whole deadline.
 async function callWithFallback(client, { purpose, models, contents, config, deadline, started }) {
+  const ordered = healthyFirst(models);
   let lastError;
-  for (const model of models) {
+  for (let i = 0; i < ordered.length; i += 1) {
+    const model = ordered[i];
+    const isLast = i === ordered.length - 1;
     const remaining = deadline - Date.now();
     if (remaining <= 0) throw lastError || timeoutError(deadline - started);
+    const timeoutMs = isLast ? remaining : Math.min(remaining, Math.max(1000, Math.floor(remaining / 2)));
     try {
-      return { response: await callModel(client, { model, contents, config, timeoutMs: remaining }), model };
+      return { response: await callModel(client, { model, contents, config, timeoutMs }), model };
     } catch (error) {
       lastError = error;
-      if (!shouldTryNextModel(error) || model === models.at(-1)) throw Object.assign(error, { model });
-      logLlmIssue(purpose, model, { ...describeError(error, started), next: 'trying fallback model' });
+      const tryNext = shouldTryNextModel(error);
+      if (tryNext) markUnhealthy(model);
+      if (!tryNext || isLast) throw Object.assign(error, { model });
+      logLlmIssue(purpose, model, { ...describeError(error, started), next: `trying ${ordered[i + 1]}` });
     }
   }
   throw lastError;

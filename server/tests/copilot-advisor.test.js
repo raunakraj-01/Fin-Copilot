@@ -5,6 +5,7 @@ import Workspace from '../src/models/Workspace.js';
 import CashItem from '../src/models/CashItem.js';
 import { answerChat, ADVISOR_SYSTEM_INSTRUCTION, COPILOT_SYSTEM_INSTRUCTION } from '../src/services/ai/copilot.js';
 import { runAdvisorTool } from '../src/services/ai/advisorTools.js';
+import { resetModelHealth } from '../src/services/ai/llmClient.js';
 import { loadDecisionContext } from '../src/services/rescue/decisionContext.js';
 import { buildForecast } from '../src/services/finance/forecast.js';
 
@@ -33,6 +34,7 @@ beforeAll(async () => {
 afterEach(() => {
   generateContentMock.mockReset();
   vi.unstubAllEnvs();
+  resetModelHealth();
 });
 afterAll(async () => { await mongoose.disconnect(); await mongo?.stop(); });
 
@@ -185,3 +187,20 @@ it('treats "how much debt can I have" as advice and answers with the spare room'
   expect(answer.reply).toMatch(/room|reserve/);
   expect(answer.reply).not.toMatch(/^Cash first turns negative/);
 });
+
+it('moves on to the backup model when the primary hangs, and skips the hung model next time', async () => {
+  vi.stubEnv('GEMINI_API_KEY', 'test-gemini-key');
+  vi.stubEnv('GEMINI_MODEL', 'gemini-3.5-flash');
+  generateContentMock.mockImplementation(req => (req.model === 'gemini-3.5-flash'
+    ? new Promise(() => {}) // hangs, like the live outage
+    : Promise.resolve({ text: req.config.systemInstruction ? 'Acme Traders owes ₹80,000.00.' : 'collections' })));
+  const first = await answerChat(workspaceId, { sessionId: session(), message: 'How much does Acme Traders owe?' });
+  expect(first.mode).toBe('gemini-rag');
+  expect(first.model).toBe('gemini-2.5-flash');
+
+  generateContentMock.mockClear();
+  const second = await answerChat(workspaceId, { sessionId: session(), message: 'How much does Acme Traders owe?' });
+  expect(second.model).toBe('gemini-2.5-flash');
+  // The hung model is in cooldown, so no call waits on it.
+  expect(generateContentMock.mock.calls.map(([req]) => req.model)).not.toContain('gemini-3.5-flash');
+}, 20000);
