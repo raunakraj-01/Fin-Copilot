@@ -7,6 +7,10 @@
   --space-lg: 24px;
   --space-xl: 32px;
   --space-2xl: 48px;
+  --text-xs: 12px;
+  --text-sm: 14px;
+  --dur-micro: 120ms;
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
   --outlook-paper: var(--bg);
   --outlook-surface: var(--surface);
   --outlook-surface-soft: var(--surface-2);
@@ -17,7 +21,11 @@
   --outlook-brand: var(--brand-forest);
   --outlook-accent-bright: var(--brand-forest);
   --outlook-accent-soft: var(--brand-mint-light);
+  --outlook-fill-positive: var(--brand-mint);
   --outlook-danger: var(--danger);
+  --outlook-danger-soft: var(--danger-soft);
+  --outlook-warning: var(--warning);
+  --outlook-warning-soft: var(--warning-soft);
   --outlook-on-brand: var(--surface);
   --outlook-focus: var(--brand-forest);
   --outlook-display: var(--font-sans);
@@ -33,4 +41,8 @@ html.dark, :root.dark {
   --outlook-accent-soft: var(--accent-soft);
   --outlook-on-brand: var(--bg);
   --outlook-focus: var(--brand-mint);
+  --outlook-danger: #f87171;
+  --outlook-danger-soft: rgba(248, 113, 113, 0.1);
+  --outlook-warning: #fbbf24;
+  --outlook-warning-soft: rgba(251, 191, 36, 0.1);
 }
