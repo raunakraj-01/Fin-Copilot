@@ -45,11 +45,11 @@ export default function Copilot({ workspaceId }) {
     </div>}
     <div ref={historyRef} className="card copilot-history" role="region" aria-label="Chat history" tabIndex={0} aria-live="polite">{history.length ? history.map((entry, index) => <article key={index}>
       <strong>You: {entry.question}</strong>
-      <p style={{ margin: '8px 0', fontSize: '14px', lineHeight: '1.6' }}>{entry.reply}</p>
+      <p style={{ margin: '8px 0', fontSize: '14px', lineHeight: '1.6', whiteSpace: 'pre-line' }}>{entry.reply}</p>
       
       {entry.mode && (
         <span className="rag-mode-badge">
-          {entry.mode === 'gemini-rag' ? '✨ Gemini-2.0 Fin-RAG · Grounded' : '⚡ Deterministic Fin-RAG (Zero Hallucination)'}
+          {entry.mode === 'gemini-rag' ? `✨ ${entry.model || 'Gemini'} Fin-RAG · Grounded` : '⚡ Deterministic Fin-RAG (Zero Hallucination)'}
         </span>
       )}
       
