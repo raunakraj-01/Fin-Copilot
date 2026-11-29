@@ -14,7 +14,10 @@ import { itemPromiseStates } from '../services/finance/promises.js';
 
 const router = Router({ mergeParams: true });
 const upload = createSpreadsheetUpload(2 * 1024 * 1024);
-const mappingInput = z.object({ mapping: z.record(z.string(), z.string()).refine(m => Object.keys(m).every(k => bankFields.includes(k))) }).strict();
+const mappingInput = z.object({
+  mapping: z.record(z.string(), z.string()).refine(m => Object.keys(m).every(k => bankFields.includes(k))),
+  dateFormat: z.enum(['auto', 'dmy']).optional(),
+}).strict();
 const commitInput = z.object({ corrections: z.array(z.object({ rowNumber: z.number().int().min(2), values: z.record(z.string(), z.string()).refine(v => Object.keys(v).every(k => bankFields.includes(k))) }).strict()).default([]),
   excludedRowNumbers: z.array(z.number().int().min(2)).default([]) }).strict();
 const matchInput = z.object({ requestId: z.string().uuid(), cashItemId: z.string().regex(/^[a-f\d]{24}$/i),
@@ -38,10 +41,10 @@ router.post('/imports/inspect', upload.single('file'), asyncRoute(async (req, re
 router.post('/imports/:batchId/validate', asyncRoute(async (req, res) => {
   await workspaceOr404(req.params.workspaceId); const batch = await batchFor(req);
   if (['committing', 'committed'].includes(batch.status)) fail(409, 'CONFLICT', 'Bank import already started committing');
-  const { mapping } = validate(mappingInput, req.body);
+  const { mapping, dateFormat = 'auto' } = validate(mappingInput, req.body);
   if (Object.values(mapping).some(h => !batch.headers.includes(h))) fail(400, 'VALIDATION_ERROR', 'Unknown mapping header');
-  const rows = normalizeBankRows(batch.rawRows, mapping, batch.accountKey);
-  batch.mapping = mapping; batch.status = 'validated'; batch.previewRows = rows; await batch.save();
+  const rows = normalizeBankRows(batch.rawRows, mapping, batch.accountKey, [], [], { dateFormat });
+  batch.mapping = mapping; batch.dateFormat = dateFormat; batch.status = 'validated'; batch.previewRows = rows; await batch.save();
   res.json({ rows });
 }));
 router.post('/imports/:batchId/commit', asyncRoute(async (req, res) => {
@@ -53,7 +56,9 @@ router.post('/imports/:batchId/commit', asyncRoute(async (req, res) => {
   if ([...input.corrections.map(c => c.rowNumber), ...input.excludedRowNumbers].some(n => !ids.has(n))
     || new Set(input.corrections.map(c => c.rowNumber)).size !== input.corrections.length || new Set(input.excludedRowNumbers).size !== input.excludedRowNumbers.length)
     fail(400, 'VALIDATION_ERROR', 'Corrections and exclusions must reference existing rows without duplicates');
-  const rows = normalizeBankRows(batch.rawRows, batch.mapping, batch.accountKey, input.corrections, input.excludedRowNumbers);
+  const rows = normalizeBankRows(batch.rawRows, batch.mapping, batch.accountKey, input.corrections, input.excludedRowNumbers, {
+    dateFormat: batch.dateFormat || 'auto',
+  });
   if (rows.some(r => r.state !== 'accepted')) fail(422, 'NEEDS_REVIEW', 'Correct or exclude invalid bank rows');
   const fingerprint = digest(rows.map(r => r.item));
   if (batch.status === 'committing' && batch.commitFingerprint !== fingerprint) fail(409, 'CONFLICT', 'Retry the same reviewed bank rows');

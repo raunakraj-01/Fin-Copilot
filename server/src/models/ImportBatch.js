@@ -7,6 +7,8 @@ const schema = new mongoose.Schema({
   accountKey: String,
   sourceSystem: { type: String, enum: ['csv', 'excel', 'tally_export'], required: true },
   status: { type: String, enum: ['inspected', 'validated', 'committing', 'committed', 'failed'], default: 'inspected' },
+  dateFormat: { type: String, enum: ['auto', 'dmy'], default: 'auto' },
+  defaultExpectedToDueDate: { type: Boolean, default: false },
   commitFingerprint: String, commitSummary: mongoose.Schema.Types.Mixed,
   headers: [String], rawRows: [mongoose.Schema.Types.Mixed], mapping: mongoose.Schema.Types.Mixed,
   previewRows: [mongoose.Schema.Types.Mixed], rowIssues: [mongoose.Schema.Types.Mixed],

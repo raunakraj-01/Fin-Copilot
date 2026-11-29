@@ -123,7 +123,7 @@ export default function BankReconciliation({ workspaceId, refreshKey, onChanged 
   const [data, setData] = useState(null); const [message, setMessage] = useState(''); const [busy, setBusy] = useState(false);
   const [account, setAccount] = useState(''); const [file, setFile] = useState(null); const [batch, setBatch] = useState(null);
   const [offset, setOffset] = useState(0);
-  const [mapping, setMapping] = useState({}); const [rows, setRows] = useState([]); const [corrections, setCorrections] = useState({}); const [excluded, setExcluded] = useState([]);
+  const [mapping, setMapping] = useState({}); const [indianDateFormat, setIndianDateFormat] = useState(true); const [rows, setRows] = useState([]); const [corrections, setCorrections] = useState({}); const [excluded, setExcluded] = useState([]);
   async function load() { setData(await api(`/workspaces/${workspaceId}/bank?offset=${offset}`)); }
   useEffect(() => { let active = true; setData(null); api(`/workspaces/${workspaceId}/bank?offset=${offset}`).then(value => { if (active) setData(value); }).catch(e => { if (active) setMessage(e.message); }); return () => { active = false; }; }, [workspaceId, refreshKey, offset]);
   async function run(action) { setBusy(true); setMessage(''); try { await action(); } catch (e) { setMessage(e.message); } finally { setBusy(false); } }
@@ -140,7 +140,8 @@ export default function BankReconciliation({ workspaceId, refreshKey, onChanged 
       <label>Bank statement CSV or XLSX<input type="file" accept=".csv,.xlsx" required onChange={e => setFile(e.target.files[0])} /></label><button disabled={busy || !file}>Inspect bank statement</button>
     </form>
     {batch && <div><h3>Bank column mapping</h3><div className="form-grid">{fields.map(field => <label key={field}>{labels[field]}<select value={mapping[field] || ''} onChange={e => { setMapping({ ...mapping, [field]: e.target.value }); setRows([]); setCorrections({}); setExcluded([]); }}><option value="">Unmapped</option>{batch.headers.map(h => <option key={h}>{h}</option>)}</select></label>)}</div>
-      <button disabled={busy} onClick={() => run(async () => { const result = await json(`/workspaces/${workspaceId}/bank/imports/${batch.batchId}/validate`, 'POST', { mapping }); setRows(result.rows); })}>Validate bank rows</button>
+      <label className="check" style={{ marginTop: 8 }}><input type="checkbox" checked={indianDateFormat} onChange={e => { setIndianDateFormat(e.target.checked); setRows([]); }} /> Dates use Indian DD/MM/YYYY format</label>
+      <button disabled={busy} onClick={() => run(async () => { const result = await json(`/workspaces/${workspaceId}/bank/imports/${batch.batchId}/validate`, 'POST', { mapping, dateFormat: indianDateFormat ? 'dmy' : 'auto' }); setRows(result.rows); })}>Validate bank rows</button>
     </div>}
     {rows.length > 0 && <div><h3>Review bank rows</h3>{rows.map(row => <details key={row.rowNumber} open={row.state !== 'accepted'}><summary>Row {row.rowNumber} · {row.item.transactionId || 'Missing ID'} · {row.state}</summary>
       {row.issues.map(issue => <p className="issue" key={issue}>{issue}</p>)}

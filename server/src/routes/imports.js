@@ -14,8 +14,12 @@ const upload = createLedgerUpload(2 * 1024 * 1024);
 const keys = ['externalId', 'counterparty', 'amountInr', 'settledInr', 'dueDate', 'expectedDate', 'status',
   'mandatory', 'negotiable', 'discretionary', 'maxExtensionDays', 'earliestCollectionDate',
   'maxEarlyCollectionInr', 'estimatedActionCostInr', 'actionCostDate'];
-const validateInput = z.object({ mapping: z.record(z.string(), z.string()).refine(value => Object.keys(value).every(key => keys.includes(key)), 'Unknown mapping field'),
-  sourceSystem: z.enum(['csv', 'excel', 'tally_export']).optional() }).strict();
+const validateInput = z.object({
+  mapping: z.record(z.string(), z.string()).refine(value => Object.keys(value).every(key => keys.includes(key)), 'Unknown mapping field'),
+  sourceSystem: z.enum(['csv', 'excel', 'tally_export']).optional(),
+  dateFormat: z.enum(['auto', 'dmy']).optional(),
+  defaultExpectedToDueDate: z.boolean().optional(),
+}).strict();
 const correctionInput = z.object({ rowNumber: z.number().int().min(2), values: z.record(z.string(), z.string()) });
 const commitInput = z.object({ corrections: z.array(correctionInput).default([]), excludedRowNumbers: z.array(z.number().int().min(2)).default([]) }).strict();
 
@@ -45,9 +49,14 @@ router.post('/:batchId/validate', asyncRoute(async (req, res) => {
   if (['committed', 'committing'].includes(batch.status)) fail(409, 'DUPLICATE_RECORD', 'Batch is already committing or committed');
   const input = validate(validateInput, req.body);
   if (Object.values(input.mapping).some(header => !batch.headers.includes(header))) fail(400, 'VALIDATION_ERROR', 'Mapping refers to an unknown header');
-  const rows = normalizeRows(batch.rawRows, input.mapping, batch.kind, input.sourceSystem || batch.sourceSystem);
+  const rows = normalizeRows(batch.rawRows, input.mapping, batch.kind, input.sourceSystem || batch.sourceSystem, {
+    dateFormat: input.dateFormat || 'auto',
+    defaultExpectedToDueDate: input.defaultExpectedToDueDate === true,
+  });
   batch.mapping = input.mapping;
   batch.sourceSystem = input.sourceSystem || batch.sourceSystem;
+  batch.dateFormat = input.dateFormat || 'auto';
+  batch.defaultExpectedToDueDate = input.defaultExpectedToDueDate === true;
   batch.previewRows = rows;
   batch.rowIssues = rows.flatMap(row => row.issues);
   batch.counts = { accepted: rows.filter(row => row.state === 'accepted').length,
@@ -81,7 +90,10 @@ router.post('/:batchId/commit', asyncRoute(async (req, res) => {
     }
     return { rowNumber: row.rowNumber, values: row.values, overrides };
   });
-  const rows = normalizeRows(amended.filter(row => !excluded.has(row.rowNumber)), batch.mapping, batch.kind, batch.sourceSystem);
+  const rows = normalizeRows(amended.filter(row => !excluded.has(row.rowNumber)), batch.mapping, batch.kind, batch.sourceSystem, {
+    dateFormat: batch.dateFormat || 'auto',
+    defaultExpectedToDueDate: batch.defaultExpectedToDueDate === true,
+  });
   if (rows.some(row => row.state !== 'accepted')) fail(422, 'NEEDS_REVIEW', 'Correct or exclude all review and rejected rows', rows.flatMap(row => row.issues));
   const fingerprint = digest(rows.map(row => row.item));
   if (batch.status === 'committing' && batch.commitFingerprint !== fingerprint) fail(409, 'CONFLICT', 'Retry with the same reviewed rows; this batch has already started committing');

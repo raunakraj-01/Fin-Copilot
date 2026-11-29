@@ -29,6 +29,8 @@ export default function SetupImport({ workspaceId, onWorkspaceCreated, businessR
   const [headers, setHeaders] = useState([]);
   const [mapping, setMapping] = useState({});
   const [rows, setRows] = useState([]);
+  const [indianDateFormat, setIndianDateFormat] = useState(true);
+  const [defaultExpectedToDueDate, setDefaultExpectedToDueDate] = useState(false);
   const [corrections, setCorrections] = useState({});
   const [excluded, setExcluded] = useState([]);
   const [message, setMessage] = useState('');
@@ -127,7 +129,11 @@ export default function SetupImport({ workspaceId, onWorkspaceCreated, businessR
 
   function validateBatch() {
     run('validate', async () => {
-      const result = await json(`/workspaces/${workspaceId}/imports/${batchId}/validate`, 'POST', { mapping });
+      const result = await json(`/workspaces/${workspaceId}/imports/${batchId}/validate`, 'POST', {
+        mapping,
+        dateFormat: indianDateFormat ? 'dmy' : 'auto',
+        defaultExpectedToDueDate,
+      });
       setRows(result.rows);
       setMessage(`${result.counts.accepted} accepted, ${result.counts.needsReview} need review, ${result.counts.rejected} rejected.`);
     });
@@ -192,6 +198,16 @@ export default function SetupImport({ workspaceId, onWorkspaceCreated, businessR
         <select value={mapping[field] || ''} onChange={event => { setMapping({ ...mapping, [field]: event.target.value }); setRows([]); setCorrections({}); }}>
           <option value="">{t("Unmapped")}</option>{headers.map(header => <option key={header} value={header}>{header}</option>)}
         </select></label>)}</div>
+      <div className="form-grid" style={{ marginTop: 12 }}>
+        <label className="check">
+          <input type="checkbox" checked={indianDateFormat} onChange={event => { setIndianDateFormat(event.target.checked); setRows([]); }} />
+          {t("Dates use Indian DD/MM/YYYY format")}
+        </label>
+        <label className="check">
+          <input type="checkbox" checked={defaultExpectedToDueDate} onChange={event => { setDefaultExpectedToDueDate(event.target.checked); setRows([]); }} />
+          {t("Use Due Date as Expected Date when blank")}
+        </label>
+      </div>
       <AsyncActionButton disabled={busy} busy={busy && activity === 'validate'} onClick={validateBatch} idleLabel={t("Validate rows")} doneLabel={t("Review ready")} steps={[t("Validating rows…"), t("Checking dates and amounts…"), t("Flagging uncertain records…")]} />
     </div>}
     {rows.length > 0 && <div className="card">

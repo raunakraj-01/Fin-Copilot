@@ -69,6 +69,51 @@ function parseJsonRows(buffer) {
   };
 }
 
+const BANK_HEADER_ALIASES = new Set([
+  'transaction id', 'reference', 'reference no', 'ref no', 'ref no.', 'ref no./cheque no.',
+  'chq./ref.no.', 'cheque no', 'tran id', 'transaction reference', 'utr', 'transactionid',
+  'date', 'transaction date', 'txn date', 'tran date', 'value date', 'posting date',
+  'description', 'narration', 'particulars', 'remarks', 'transaction remarks', 'details',
+  'credit', 'credit inr', 'deposit', 'deposits', 'deposit amt.', 'deposit amt', 'credit amount', 'cr',
+  'debit', 'debit inr', 'withdrawal', 'withdrawals', 'withdrawal amt.', 'withdrawal amt', 'debit amount', 'dr',
+]);
+
+function rowHeaders(row) {
+  const trimmed = [...row.map(value => String(value ?? '').trim())];
+  while (trimmed.length && !trimmed[trimmed.length - 1]) trimmed.pop();
+  return trimmed;
+}
+
+function aliasScore(headers, { includeBank = true } = {}) {
+  let score = 0;
+  const ledgerValues = new Set(Object.values(aliases).flat());
+  for (const h of headers) {
+    const key = h.toLowerCase();
+    if (ledgerValues.has(key) || (includeBank && BANK_HEADER_ALIASES.has(key))) score += 1;
+  }
+  return score;
+}
+
+function detectHeaderRow(rows) {
+  const first = rowHeaders(rows[0] || []);
+  const firstValid = first.length >= 1 && first.every(Boolean) && new Set(first).size === first.length;
+  const firstScore = aliasScore(first);
+
+  // If row 1 is invalid or looks like a bank banner above an explicit multi-column header row, inspect top 30 rows
+  if (!firstValid || firstScore === 0) {
+    const limit = Math.min(30, rows.length - 1);
+    for (let i = (firstValid ? 1 : 0); i < limit; i++) {
+      const candidate = rowHeaders(rows[i] || []);
+      const valid = candidate.length >= 3 && candidate.every(Boolean) && new Set(candidate).size === candidate.length;
+      if (valid && aliasScore(candidate) >= 2) {
+        return { headerIndex: i, headers: candidate };
+      }
+    }
+  }
+
+  return { headerIndex: 0, headers: first };
+}
+
 export async function parseUpload(file) {
   if (!file || !Buffer.isBuffer(file.buffer) || file.buffer.length === 0) {
     fail(400, 'VALIDATION_ERROR', 'Uploaded file is empty');
@@ -94,19 +139,21 @@ export async function parseUpload(file) {
     }));
   }
   if (rows.length < 2) fail(400, 'VALIDATION_ERROR', 'File needs a header and at least one data row');
-  if (rows.length > 501) fail(400, 'VALIDATION_ERROR', 'Maximum 500 data rows per file');
-  const headers = rows[0].map(value => String(value).trim());
-  if (headers.some(value => !value) || new Set(headers).size !== headers.length) fail(400, 'VALIDATION_ERROR', 'Headers must be unique and non-empty');
-  return { type, headers, rawRows: rows.slice(1).map((row, index) => ({ rowNumber: index + 2,
+  const { headerIndex, headers } = detectHeaderRow(rows);
+  const dataRows = rows.slice(headerIndex + 1).filter(row => row.some(value => String(value ?? '').trim() !== ''));
+  if (!dataRows.length) fail(400, 'VALIDATION_ERROR', 'File needs a header and at least one data row');
+  if (dataRows.length > 500) fail(400, 'VALIDATION_ERROR', 'Maximum 500 data rows per file');
+  if (!headers.length || headers.some(value => !value) || new Set(headers).size !== headers.length) fail(400, 'VALIDATION_ERROR', 'Headers must be unique and non-empty');
+  return { type, headers, rawRows: dataRows.map((row, index) => ({ rowNumber: headerIndex + index + 2,
     values: Object.fromEntries(headers.map((header, i) => [header, String(row[i] ?? '').trim()])) })) };
 }
 
 const aliases = {
-  externalId: ['invoice id', 'bill id', 'external id', 'externalid', 'invoiceid'],
-  counterparty: ['customer', 'supplier', 'counterparty', 'party'],
-  amountInr: ['amount inr', 'amount', 'amountinr'],
-  settledInr: ['settled inr', 'settled', 'settledinr'],
-  dueDate: ['due date', 'duedate'],
+  externalId: ['invoice id', 'bill id', 'external id', 'externalid', 'invoiceid', 'invoice no', 'voucher no', 'vch no.'],
+  counterparty: ['customer', 'supplier', 'counterparty', 'party', 'party name', 'ledger name'],
+  amountInr: ['amount inr', 'amount', 'amountinr', 'total', 'invoice amount'],
+  settledInr: ['settled inr', 'settled', 'settledinr', 'paid', 'received'],
+  dueDate: ['due date', 'duedate', 'due on'],
   expectedDate: ['expected date', 'expecteddate'],
   status: ['status'],
   mandatory: ['mandatory'],

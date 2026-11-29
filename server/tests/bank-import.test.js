@@ -34,3 +34,24 @@ it('detects invoice IDs repeated with different letter case', () => {
     { rowNumber: 3, values: { ID: ' inv-a ', Party: 'Buyer', Amount: '100', Date: '2026-11-03' } }];
   expect(normalizeRows(records, { externalId: 'ID', counterparty: 'Party', amountInr: 'Amount', dueDate: 'Date', expectedDate: 'Date' }, 'receivables', 'csv')[1].issues.some(i => i.code === 'DUPLICATE_IN_FILE')).toBe(true);
 });
+
+it('auto-maps Indian bank statement aliases and supports explicit DMY and unambiguous text dates', () => {
+  const indianHeaders = ['Txn Date', 'Particulars', 'Ref No./Cheque No.', 'Deposit Amt.', 'Withdrawal Amt.'];
+  const mapped = bankMapping(indianHeaders);
+  expect(mapped).toEqual({
+    transactionId: 'Ref No./Cheque No.',
+    date: 'Txn Date',
+    description: 'Particulars',
+    creditInr: 'Deposit Amt.',
+    debitInr: 'Withdrawal Amt.',
+  });
+  const rows = [
+    { rowNumber: 6, values: { 'Ref No./Cheque No.': 'UTR1', 'Txn Date': '03/11/2026', Particulars: 'NEFT Credit', 'Deposit Amt.': '5000', 'Withdrawal Amt.': '' } },
+    { rowNumber: 7, values: { 'Ref No./Cheque No.': 'UTR2', 'Txn Date': '15-Nov-2026', Particulars: 'Supplier Debit', 'Deposit Amt.': '', 'Withdrawal Amt.': '2500' } },
+  ];
+  const accepted = normalizeBankRows(rows, mapped, 'HDFC', [], [], { dateFormat: 'dmy' });
+  expect(accepted[0].state).toBe('accepted');
+  expect(accepted[0].item.date).toBe('2026-11-03');
+  expect(accepted[1].state).toBe('accepted');
+  expect(accepted[1].item.date).toBe('2026-11-15');
+});

@@ -77,3 +77,26 @@ it('rejects corrections to nonexistent rows and scopes batch access to its works
   const other = await setup();
   await request(app).post(`${other}/imports/${path.split('/').at(-2)}/commit`).send({}).expect(404);
 });
+
+it('commits raw Indian DMY ledger CSVs with blank expected dates when validated with dateFormat=dmy and defaultExpectedToDueDate', async () => {
+  const base = await setup();
+  const rawCsv = Buffer.from([
+    'Ledger Export - Receivables,,,',
+    'Invoice No,Party Name,Total,Due On',
+    'INV-DMY-1,Bharat Spares,15000,04/12/2026',
+    'INV-DMY-2,Nava Packaging,22500,15-Dec-2026',
+  ].join('\n'));
+  const inspected = (await request(app).post(`${base}/imports/inspect`).field('kind', 'receivables').attach('file', rawCsv, 'tally-export.csv').expect(201)).body;
+  const validated = (await request(app).post(`${base}/imports/${inspected.batchId}/validate`).send({
+    mapping: inspected.suggestedMapping,
+    dateFormat: 'dmy',
+    defaultExpectedToDueDate: true,
+  }).expect(200)).body;
+  expect(validated.counts.accepted).toBe(2);
+
+  const committed = (await request(app).post(`${base}/imports/${inspected.batchId}/commit`).send({}).expect(200)).body;
+  expect(committed.savedCount).toBe(2);
+  const items = (await request(app).get(`${base}/items`).expect(200)).body.items;
+  expect(items.find(i => i.externalId === 'INV-DMY-1').expectedDate).toBe('2026-12-04');
+  expect(items.find(i => i.externalId === 'INV-DMY-2').expectedDate).toBe('2026-12-15');
+});
