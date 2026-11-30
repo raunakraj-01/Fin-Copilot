@@ -18,6 +18,7 @@ export default function ManualRecords({ workspaceId, refreshKey }) {
   const [itemForm, setItemForm] = useState(initialItem);
   const [editingId, setEditingId] = useState('');
   const [ruleForm, setRuleForm] = useState({ description: '', amountInr: '', dayOfMonth: '5', startsOn: '2026-11-01' });
+  const [editingRuleId, setEditingRuleId] = useState('');
   const [message, setMessage] = useState('');
   const [itemMessage, setItemMessage] = useState('');
   const [savingItem, setSavingItem] = useState(false);
@@ -92,12 +93,35 @@ export default function ManualRecords({ workspaceId, refreshKey }) {
   async function saveRule(event) {
     event.preventDefault(); setMessage('');
     try {
-      await json(`/workspaces/${workspaceId}/recurring-rules`, 'POST', {
+      await json(`/workspaces/${workspaceId}/recurring-rules${editingRuleId ? `/${editingRuleId}` : ''}`, editingRuleId ? 'PATCH' : 'POST', {
         description: ruleForm.description, amountPaise: toPaise(ruleForm.amountInr),
         dayOfMonth: Number(ruleForm.dayOfMonth), startsOn: ruleForm.startsOn,
       });
+      setEditingRuleId('');
       setRuleForm({ description: '', amountInr: '', dayOfMonth: '5', startsOn: ruleForm.startsOn });
       await reload(); setMessage('Monthly expense saved.');
+    } catch (error) { setMessage(error.message); }
+  }
+
+  function editRule(rule) {
+    setMessage('');
+    setEditingRuleId(rule._id);
+    setRuleForm({ description: rule.description, amountInr: String(rule.amountPaise / 100),
+      dayOfMonth: String(rule.dayOfMonth), startsOn: rule.startsOn });
+  }
+
+  function cancelRuleEdit() {
+    setEditingRuleId('');
+    setRuleForm({ description: '', amountInr: '', dayOfMonth: '5', startsOn: ruleForm.startsOn });
+  }
+
+  async function removeRule(rule) {
+    if (!window.confirm(t('Remove this monthly expense?'))) return;
+    setMessage('');
+    try {
+      await api(`/workspaces/${workspaceId}/recurring-rules/${rule._id}`, { method: 'DELETE' });
+      if (editingRuleId === rule._id) cancelRuleEdit();
+      await reload(); setMessage('Monthly expense removed.');
     } catch (error) { setMessage(error.message); }
   }
 
@@ -140,9 +164,14 @@ export default function ManualRecords({ workspaceId, refreshKey }) {
         <label>{t("Amount (₹)")}<input type="number" min="0.01" step="0.01" required value={ruleForm.amountInr} onChange={event => setRuleForm({ ...ruleForm, amountInr: event.target.value })} /></label>
         <label>{t("Day of month (1–28)")}<input type="number" min="1" max="28" required value={ruleForm.dayOfMonth} onChange={event => setRuleForm({ ...ruleForm, dayOfMonth: event.target.value })} /></label>
         <label>{t("Starts on")}<input type="date" required value={ruleForm.startsOn} onChange={event => setRuleForm({ ...ruleForm, startsOn: event.target.value })} /></label>
-        <button>{t("Add monthly expense")}</button>
+        <div className="form-actions cash-item-form-actions">
+          <button>{t(editingRuleId ? 'Save monthly expense' : 'Add monthly expense')}</button>
+          {editingRuleId && <button type="button" className="secondary" onClick={cancelRuleEdit}>{t("Cancel edit")}</button>}
+        </div>
       </form>
-      <ul>{rules.map(rule => <li key={rule._id}>{rule.description} · {t(money(rule.amountPaise))}{t(" on day ")}{t(rule.dayOfMonth)}</li>)}</ul>
+      <ul>{rules.map(rule => <li key={rule._id}>{rule.description} · {t(money(rule.amountPaise))}{t(" on day ")}{t(rule.dayOfMonth)}
+        <a href="#" className="cash-item-edit" onClick={event => { event.preventDefault(); editRule(rule); }}>{t("Edit")}</a>
+        <a href="#" className="cash-item-edit cash-item-remove" onClick={event => { event.preventDefault(); removeRule(rule); }}>{t("Remove")}</a></li>)}</ul>
     </div>
     {message && <p role="status" className="notice">{t(message)}</p>}
   </>;

@@ -88,5 +88,30 @@ router.post('/recurring-rules', asyncRoute(async (req, res) => {
   const rule = await RecurringRule.create({ ...data, workspaceId: req.params.workspaceId });
   res.status(201).json({ recurringRule: rule });
 }));
+router.patch('/recurring-rules/:ruleId', asyncRoute(async (req, res) => {
+  await workspaceOr404(req.params.workspaceId);
+  if (!mongoose.isValidObjectId(req.params.ruleId)) fail(404, 'NOT_FOUND', 'Monthly expense not found');
+  const rule = await RecurringRule.findOne({ _id: req.params.ruleId, workspaceId: req.params.workspaceId });
+  if (!rule) fail(404, 'NOT_FOUND', 'Monthly expense not found');
+  const body = req.body && typeof req.body === 'object' ? req.body : {};
+  // Keep only keys the client sent, so schema defaults never overwrite stored values.
+  const patch = Object.fromEntries(Object.entries(validate(recurringInput.partial(), body)).filter(([key]) => key in body));
+  if (!Object.keys(patch).length) fail(400, 'VALIDATION_ERROR', 'Invalid monthly expense fields');
+  const current = rule.toObject();
+  const merged = validate(recurringInput, { description: current.description, amountPaise: current.amountPaise,
+    dayOfMonth: current.dayOfMonth, startsOn: current.startsOn, endsOn: current.endsOn ?? null,
+    mandatory: current.mandatory, active: current.active, ...patch });
+  if (merged.endsOn && merged.endsOn < merged.startsOn) fail(400, 'VALIDATION_ERROR', 'endsOn must be after startsOn');
+  Object.assign(rule, merged);
+  await rule.save();
+  res.json({ recurringRule: rule });
+}));
+router.delete('/recurring-rules/:ruleId', asyncRoute(async (req, res) => {
+  await workspaceOr404(req.params.workspaceId);
+  if (!mongoose.isValidObjectId(req.params.ruleId)) fail(404, 'NOT_FOUND', 'Monthly expense not found');
+  const deleted = await RecurringRule.findOneAndDelete({ _id: req.params.ruleId, workspaceId: req.params.workspaceId });
+  if (!deleted) fail(404, 'NOT_FOUND', 'Monthly expense not found');
+  res.status(204).end();
+}));
 
 export default router;

@@ -122,6 +122,31 @@ it('creates and corrects manual items and monthly expenses', async () => {
   expect(forecast.body.daily.find(day => day.date === '2026-11-12').receiptsPaise).toBe(10_000_000);
 });
 
+it('edits and removes a monthly expense within its own workspace', async () => {
+  const created = await request(app).post('/api/workspaces').send({ name: 'Monthly expense edit test',
+    asOfDate: '2026-11-01', openingCashPaise: 20_000_000, minimumReservePaise: 0 }).expect(201);
+  const id = created.body.workspace.id;
+  const other = await request(app).post('/api/workspaces').send({ name: 'Other workspace',
+    asOfDate: '2026-11-01', openingCashPaise: 0, minimumReservePaise: 0 }).expect(201);
+  const rule = await request(app).post(`/api/workspaces/${id}/recurring-rules`).send({ description: 'Rent',
+    amountPaise: 2_500_000, dayOfMonth: 5, startsOn: '2026-11-01', active: true }).expect(201);
+  const ruleId = rule.body.recurringRule._id;
+  await request(app).patch(`/api/workspaces/${other.body.workspace.id}/recurring-rules/${ruleId}`).send({ amountPaise: 1 }).expect(404);
+  await request(app).patch(`/api/workspaces/${id}/recurring-rules/${ruleId}`).send({ dayOfMonth: 31 }).expect(400);
+  await request(app).patch(`/api/workspaces/${id}/recurring-rules/${ruleId}`).send({ active: false }).expect(200);
+  const edited = await request(app).patch(`/api/workspaces/${id}/recurring-rules/${ruleId}`)
+    .send({ description: 'Shop rent', amountPaise: 3_000_000, dayOfMonth: 10 }).expect(200);
+  expect(edited.body.recurringRule).toMatchObject({ description: 'Shop rent', amountPaise: 3_000_000, dayOfMonth: 10, active: false });
+  await request(app).patch(`/api/workspaces/${id}/recurring-rules/${ruleId}`).send({ active: true }).expect(200);
+  const forecast = await request(app).get(`/api/workspaces/${id}/forecast`).expect(200);
+  expect(forecast.body.daily.find(day => day.date === '2026-11-05').paymentsPaise).toBe(0);
+  expect(forecast.body.daily.find(day => day.date === '2026-11-10').paymentsPaise).toBe(3_000_000);
+  await request(app).delete(`/api/workspaces/${other.body.workspace.id}/recurring-rules/${ruleId}`).expect(404);
+  await request(app).delete(`/api/workspaces/${id}/recurring-rules/${ruleId}`).expect(204);
+  const after = await request(app).get(`/api/workspaces/${id}/recurring-rules`).expect(200);
+  expect(after.body.recurringRules).toHaveLength(0);
+});
+
 it('corrects a missing source column and commits an XLSX preview', async () => {
   const created = await request(app).post('/api/workspaces').send({ name: 'Import review test',
     asOfDate: '2026-11-01', openingCashPaise: 0, minimumReservePaise: 0 }).expect(201);

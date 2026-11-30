@@ -11,6 +11,7 @@ import WhatIfSimulator from '../components/WhatIfSimulator.jsx';
 import EngineeringInspector from '../components/EngineeringInspector.jsx';
 import MonteCarloEngine from '../components/MonteCarloEngine.jsx';
 import Section43bAuditor from '../components/Section43bAuditor.jsx';
+import EngineExplainer from '../components/EngineExplainer.jsx';
 import { exportForecastToCsv, exportToTallyXml } from '../services/exportAudit.js';
 
 const money = value => new Intl.NumberFormat(locale(), { style: 'currency', currency: 'INR' }).format(value / 100);
@@ -27,6 +28,7 @@ export default function Outlook({ workspaceId, onNavigate, user, workspaceName, 
   const [showInspector, setShowInspector] = useState(false);
   const [showMonteCarlo, setShowMonteCarlo] = useState(false);
   const [showSection43b, setShowSection43b] = useState(false);
+  const [explainEngine, setExplainEngine] = useState('');
   const [horizonDays, setHorizonDays] = useState(90);
 
   useEffect(() => {
@@ -203,8 +205,8 @@ export default function Outlook({ workspaceId, onNavigate, user, workspaceName, 
       <div className="outlook-tool-list">
         <div className="outlook-tool-group" role="group" aria-label={t('Analysis')}>
           <button type="button" className={showSimulator ? 'is-active' : ''} aria-pressed={showSimulator} onClick={() => setShowSimulator(v => !v)}>{showSimulator ? t('Hide Simulator') : t('What-If Simulator')}</button>
-          <button type="button" className={showMonteCarlo ? 'is-active' : ''} aria-pressed={showMonteCarlo} onClick={() => setShowMonteCarlo(v => !v)}>{showMonteCarlo ? t('Hide Monte Carlo') : t('Monte Carlo Risk')}</button>
-          <button type="button" className={showSection43b ? 'is-active' : ''} aria-pressed={showSection43b} onClick={() => setShowSection43b(v => !v)}>{showSection43b ? t('Hide 43B(h)') : t('Section 43B(h) Auditor')}</button>
+          <button type="button" className={showMonteCarlo ? 'is-active' : ''} aria-pressed={showMonteCarlo} onClick={() => showMonteCarlo ? setShowMonteCarlo(false) : setExplainEngine('monteCarlo')}>{showMonteCarlo ? t('Hide Monte Carlo') : t('Monte Carlo Risk')}</button>
+          <button type="button" className={showSection43b ? 'is-active' : ''} aria-pressed={showSection43b} onClick={() => showSection43b ? setShowSection43b(false) : setExplainEngine('section43b')}>{showSection43b ? t('Hide 43B(h)') : t('Section 43B(h) Auditor')}</button>
           <button type="button" onClick={() => setShowInspector(true)}>{t('CS Architecture')}</button>
         </div>
         <div className="outlook-tool-group" role="group" aria-label={t('Exports')}>
@@ -215,6 +217,8 @@ export default function Outlook({ workspaceId, onNavigate, user, workspaceName, 
       </div>
     </section>
 
+    {explainEngine && <EngineExplainer engine={explainEngine} onClose={() => setExplainEngine('')}
+      onAccept={() => { if (explainEngine === 'monteCarlo') setShowMonteCarlo(true); else setShowSection43b(true); setExplainEngine(''); }} />}
     {showMonteCarlo && <MonteCarloEngine forecast={forecast} onClose={() => setShowMonteCarlo(false)} />}
     {showSection43b && <Section43bAuditor forecast={forecast} onClose={() => setShowSection43b(false)} />}
     {showSimulator && <WhatIfSimulator forecast={forecast} onClose={() => setShowSimulator(false)} />}

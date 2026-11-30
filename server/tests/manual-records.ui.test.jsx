@@ -38,3 +38,24 @@ it('shows the API field-level validation message next to the cash item form', as
   fireEvent.click(screen.getByRole('button', { name: 'Add cash item' }));
   await waitFor(() => expect(screen.getByText('Expected cash date: Must be a valid YYYY-MM-DD date')).toBeTruthy());
 });
+
+it('edits and removes an existing monthly expense', async () => {
+  const rule = { _id: 'rule-1', description: 'Rent', amountPaise: 2_500_000, dayOfMonth: 5, startsOn: '2026-11-01' };
+  const fetchMock = vi.fn(async (url, options) => ({ ok: true, status: options?.method === 'DELETE' ? 204 : 200,
+    json: async () => url.endsWith('/recurring-rules') ? { recurringRules: [rule] } : url.includes('/recurring-rules/') ? { recurringRule: rule } : { items: [] } }));
+  vi.stubGlobal('fetch', fetchMock);
+  vi.stubGlobal('confirm', vi.fn(() => true));
+  render(<ManualRecords workspaceId="workspace" />);
+  await screen.findByText(/Rent/);
+  fireEvent.click(screen.getAllByRole('link', { name: 'Edit' })[0]);
+  expect(screen.getByLabelText('Description').value).toBe('Rent');
+  fireEvent.change(screen.getAllByLabelText('Amount (₹)')[1], { target: { value: '30000' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Save monthly expense' }));
+  await screen.findByText('Monthly expense saved.');
+  const [patchUrl, patchOptions] = fetchMock.mock.calls.find(([, options]) => options?.method === 'PATCH');
+  expect(patchUrl).toMatch(/\/recurring-rules\/rule-1$/);
+  expect(JSON.parse(patchOptions.body)).toMatchObject({ description: 'Rent', amountPaise: 3_000_000, dayOfMonth: 5 });
+  fireEvent.click(screen.getByRole('link', { name: 'Remove' }));
+  await screen.findByText('Monthly expense removed.');
+  expect(fetchMock.mock.calls.some(([url, options]) => options?.method === 'DELETE' && url.endsWith('/recurring-rules/rule-1'))).toBe(true);
+});
