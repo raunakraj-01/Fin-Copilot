@@ -117,17 +117,17 @@ export async function dispatchFollowupWebhook(rule, current) {
     message: current.message,
     whatsappUrl: `https://wa.me/${cleanPhone}?text=${encodedMsg}`,
     whatsappText: [
-      `🔔 *Payment Follow-Up #${rule.attempts + 1}/${rule.maxAttempts}*`,
-      `👤 *Customer:* ${item.counterparty}`,
-      `📄 *Invoice:* ${item.externalId || 'INV'}`,
-      `💰 *Outstanding:* ${inrFormatted}`,
-      `📅 *Due Date:* ${item.dueDate}`,
-      `📱 *Phone:* ${rule.phone}`,
+      `*Payment Follow-Up #${rule.attempts + 1}/${rule.maxAttempts}*`,
+      `*Customer:* ${item.counterparty}`,
+      `*Invoice:* ${item.externalId || 'INV'}`,
+      `*Outstanding:* ${inrFormatted}`,
+      `*Due Date:* ${item.dueDate}`,
+      `*Phone:* ${rule.phone}`,
       ``,
-      `💬 *Follow-Up Message:*`,
+      `*Follow-Up Message:*`,
       `"${current.message}"`,
       ``,
-      `👉 *Click to Send WhatsApp:* https://wa.me/${cleanPhone}?text=${encodedMsg}`
+      `*Send via WhatsApp:* https://wa.me/${cleanPhone}?text=${encodedMsg}`
     ].join('\n')
   };
 

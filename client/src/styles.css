@@ -3019,6 +3019,7 @@ html.dark .automation-card {
   height: 40px;
   border-radius: 12px;
   background: #ffffff;
+  color: #16332d;
   display: grid;
   place-items: center;
   font-size: 20px;
@@ -3028,6 +3029,7 @@ html.dark .automation-card {
 
 html.dark .automation-icon-box {
   background: #1e352e;
+  color: #d7efe5;
 }
 
 .automation-card-head h3 {
@@ -3084,8 +3086,15 @@ html.dark .dropzone-label:hover {
 }
 
 .dropzone-icon {
-  font-size: 24px;
-  margin-bottom: 2px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--brand-forest);
+  margin-bottom: 4px;
+}
+
+html.dark .dropzone-icon {
+  color: #4ade80;
 }
 
 .dropzone-label strong {

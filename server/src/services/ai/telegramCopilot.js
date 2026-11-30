@@ -292,7 +292,7 @@ async function resolveSessionForChat(chatId) {
 
 function formatRagReply(answer, workspaceName, { transcript = '' } = {}) {
   const body = escapeHtml(answer.reply || 'No answer generated.');
-  const heardPrefix = transcript ? `🎤 <i>"${escapeHtml(transcript)}"</i>\n\n` : '';
+  const heardPrefix = transcript ? `<i>Voice note: "${escapeHtml(transcript)}"</i>\n\n` : '';
   const parts = [`<b>${escapeHtml(workspaceName || 'Fin-Copilot')}</b>\n\n${heardPrefix}${body}`];
 
   if (Array.isArray(answer.sources) && answer.sources.length > 0) {
@@ -382,7 +382,7 @@ async function handleLinkCommand(chatId, msg, codeArg, token) {
   if (!/^[a-f0-9]{16,64}$/.test(cleanCode)) {
     await sendTelegramMessage(
       chatId,
-      '❌ Invalid link format.\nOpen <b>CashFlow Copilot → Setup &amp; Import → Remote Telegram Fin-RAG</b> to generate a fresh link code.',
+      'Invalid link format.\nOpen <b>CashFlow Copilot → Setup &amp; Import → Remote Telegram Fin-RAG</b> to generate a fresh link code.',
       token
     );
     return { ok: true, handled: 'invalid_link_code' };
@@ -396,7 +396,7 @@ async function handleLinkCommand(chatId, msg, codeArg, token) {
   if (!record) {
     await sendTelegramMessage(
       chatId,
-      '⏳ That link code is invalid, expired, or already used.\nPlease generate a new one inside <b>Setup &amp; Import</b>.',
+      'That link code is invalid, expired, or already used.\nPlease generate a new one inside <b>Setup &amp; Import</b>.',
       token
     );
     return { ok: true, handled: 'expired_link_code' };
@@ -411,7 +411,7 @@ async function handleLinkCommand(chatId, msg, codeArg, token) {
   ]);
 
   if (!user || user.disabled || !workspace) {
-    await sendTelegramMessage(chatId, '🔒 Account or workspace access is no longer active.', token);
+    await sendTelegramMessage(chatId, 'Account or workspace access is no longer active.', token);
     return { ok: true, handled: 'link_denied' };
   }
 
@@ -443,7 +443,7 @@ async function handleLinkCommand(chatId, msg, codeArg, token) {
 
   await sendTelegramMessage(
     chatId,
-    `✅ <b>Connected to ${escapeHtml(workspace.name)}</b> (as ${escapeHtml(user.name)}).\n\n` +
+    `<b>Connected to ${escapeHtml(workspace.name)}</b> (as ${escapeHtml(user.name)}).\n\n` +
     `Ask any question about your live ledger, receivables, payables, or 90-day cash runway.\n\n` +
     `Commands:\n` +
     `• /workspaces — list your businesses\n` +
@@ -477,7 +477,7 @@ export async function handleTelegramUpdate(update, { token = process.env.TELEGRA
     if (rawText.startsWith('/')) {
       await sendTelegramMessage(
         chatId,
-        '🔒 For financial privacy, CashFlow Copilot only responds in a <b>private direct message</b>.',
+        'For financial privacy, CashFlow Copilot only responds in a <b>private direct message</b>.',
         token
       );
     }
@@ -494,14 +494,14 @@ export async function handleTelegramUpdate(update, { token = process.env.TELEGRA
     if (existing.status === 'ok') {
       await sendTelegramMessage(
         chatId,
-        `👋 Hello <b>${escapeHtml(msg.from?.first_name || 'there')}</b>! You are connected to <b>${escapeHtml(existing.workspace.name)}</b>.\n\n` +
-        `Ask me about your cash runway, overdue customers, Section 43B(h) bills, or send /workspaces to switch companies.`,
+        `Hello <b>${escapeHtml(msg.from?.first_name || 'there')}</b>. You are connected to <b>${escapeHtml(existing.workspace.name)}</b>.\n\n` +
+        `Ask about your cash runway, overdue customers, Section 43B(h) bills, or send /workspaces to switch companies.`,
         token
       );
     } else {
       await sendTelegramMessage(
         chatId,
-        `👋 Welcome to <b>CashFlow Fin-Copilot</b>!\n\n` +
+        `Welcome to <b>CashFlow Fin-Copilot</b>.\n\n` +
         `To connect your account securely for free:\n` +
         `1. Sign in to CashFlow Copilot on web or mobile\n` +
         `2. Open <b>Setup &amp; Import → Remote Telegram Fin-RAG</b>\n` +
@@ -521,7 +521,7 @@ export async function handleTelegramUpdate(update, { token = process.env.TELEGRA
     await sendTelegramMessage(
       chatId,
       `<b>CashFlow Fin-Copilot Commands</b>\n` +
-      `• Type any question or send a 🎤 <b>voice note</b> (English, Hindi, Hinglish, or Kannada)\n` +
+      `• Type any question or send a <b>voice note</b> (English, Hindi, Hinglish, or Kannada)\n` +
       `• /workspaces — list businesses on your account\n` +
       `• /switch &lt;number&gt; — change active business\n` +
       `• /status — view linked workspace status\n` +
@@ -541,7 +541,7 @@ export async function handleTelegramUpdate(update, { token = process.env.TELEGRA
         workspaceId: existing.activeWorkspaceId || null,
         details: [`chat:${String(chatId).slice(-4)}`, 'telegram_cmd'],
       });
-      await sendTelegramMessage(chatId, '🔌 Disconnected your Telegram from CashFlow Copilot.', token);
+      await sendTelegramMessage(chatId, 'Disconnected your Telegram from CashFlow Copilot.', token);
     } else {
       await sendTelegramMessage(chatId, 'Your Telegram chat is not currently linked.', token);
     }
@@ -554,15 +554,15 @@ export async function handleTelegramUpdate(update, { token = process.env.TELEGRA
     await sendTelegramMessage(
       chatId,
       resolved.status === 'revoked'
-        ? '🔒 Your link was reset after a password change or revocation. Generate a new link code in <b>Setup &amp; Import</b>.'
-        : '🔒 Your Telegram is not linked to a Fin-Copilot account yet.\nOpen <b>Setup &amp; Import → Remote Telegram Fin-RAG</b> to get your 1-click link code.',
+        ? 'Your link was reset after a password change or revocation. Generate a new link code in <b>Setup &amp; Import</b>.'
+        : 'Your Telegram is not linked to a Fin-Copilot account yet.\nOpen <b>Setup &amp; Import → Remote Telegram Fin-RAG</b> to get your 1-click link code.',
       token
     );
     return { ok: true, handled: 'unauthorized' };
   }
 
   if (resolved.status === 'no_workspace') {
-    await sendTelegramMessage(chatId, '⚠️ No business workspace found on your account. Create one in Setup & Import first.', token);
+    await sendTelegramMessage(chatId, 'No business workspace found on your account. Create one in Setup & Import first.', token);
     return { ok: true, handled: 'no_workspace' };
   }
 
@@ -572,7 +572,7 @@ export async function handleTelegramUpdate(update, { token = process.env.TELEGRA
       .join('\n');
     await sendTelegramMessage(
       chatId,
-      `⚠️ Access to your previous workspace was removed.\n\nSwitch to another business:\n${options}\n\nSend <code>/switch 1</code> to select.`,
+      `Access to your previous workspace was removed.\n\nSwitch to another business:\n${options}\n\nSend <code>/switch 1</code> to select.`,
       token
     );
     return { ok: true, handled: 'workspace_revoked' };
@@ -580,7 +580,7 @@ export async function handleTelegramUpdate(update, { token = process.env.TELEGRA
 
   if (/^\/workspaces(?:@\w+)?$/i.test(rawText)) {
     const rows = resolved.workspaces.map((w, idx) => {
-      const activeTag = String(w._id) === String(resolved.workspace._id) ? ' ✅' : '';
+      const activeTag = String(w._id) === String(resolved.workspace._id) ? ' (Active)' : '';
       return `${idx + 1}. <b>${escapeHtml(w.name)}</b>${activeTag}`;
     });
     await sendTelegramMessage(
@@ -594,7 +594,7 @@ export async function handleTelegramUpdate(update, { token = process.env.TELEGRA
   const switchMatch = rawText.match(/^\/switch(?:@\w+)?\s+(.+)$/i);
   if (switchMatch) {
     if (resolved.mode !== 'linked') {
-      await sendTelegramMessage(chatId, '⚠️ Switching workspaces requires a linked user account (/link).', token);
+      await sendTelegramMessage(chatId, 'Switching workspaces requires a linked user account (/link).', token);
       return { ok: true, handled: 'switch_denied' };
     }
     const targetArg = switchMatch[1].trim();
@@ -606,11 +606,11 @@ export async function handleTelegramUpdate(update, { token = process.env.TELEGRA
       targetWs = resolved.workspaces.find(w => w.name.toLowerCase() === targetArg.toLowerCase());
     }
     if (!targetWs) {
-      await sendTelegramMessage(chatId, '⚠️ Workspace not found in your authorized businesses. Send /workspaces to list.', token);
+      await sendTelegramMessage(chatId, 'Workspace not found in your authorized businesses. Send /workspaces to list.', token);
       return { ok: true, handled: 'switch_not_found' };
     }
     await TelegramLink.updateOne({ _id: resolved.link._id }, { $set: { activeWorkspaceId: targetWs._id } });
-    await sendTelegramMessage(chatId, `✅ Active workspace switched to <b>${escapeHtml(targetWs.name)}</b>.`, token);
+    await sendTelegramMessage(chatId, `Active workspace switched to <b>${escapeHtml(targetWs.name)}</b>.`, token);
     return { ok: true, handled: 'switched' };
   }
 
@@ -629,7 +629,7 @@ export async function handleTelegramUpdate(update, { token = process.env.TELEGRA
 
   // Per-chat rate limit before running voice download, RAG, or LLM inference
   if (!checkChatRateLimit(chatId)) {
-    await sendTelegramMessage(chatId, '⏱️ Too many questions in a minute. Please wait a few seconds and try again.', token);
+    await sendTelegramMessage(chatId, 'Too many questions in a minute. Please wait a few seconds and try again.', token);
     return { ok: true, handled: 'rate_limited' };
   }
 
@@ -640,7 +640,7 @@ export async function handleTelegramUpdate(update, { token = process.env.TELEGRA
     if (voice.duration > MAX_VOICE_SECONDS || voice.fileSize > MAX_VOICE_BYTES) {
       await sendTelegramMessage(
         chatId,
-        `🎤 Voice notes must be under ${MAX_VOICE_SECONDS} seconds and 2 MB. Please send a shorter note or type your question.`,
+        `Voice notes must be under ${MAX_VOICE_SECONDS} seconds and 2 MB. Please send a shorter note or type your question.`,
         token
       );
       return { ok: true, handled: 'voice_too_large' };
@@ -648,7 +648,7 @@ export async function handleTelegramUpdate(update, { token = process.env.TELEGRA
     if (!process.env.GEMINI_API_KEY) {
       await sendTelegramMessage(
         chatId,
-        '🎤 Voice note transcription requires <code>GEMINI_API_KEY</code> on the server. Please type your question instead.',
+        'Voice note transcription requires <code>GEMINI_API_KEY</code> on the server. Please type your question instead.',
         token
       );
       return { ok: true, handled: 'voice_unconfigured' };
@@ -660,13 +660,13 @@ export async function handleTelegramUpdate(update, { token = process.env.TELEGRA
       const transcribed = await transcribeVoiceBuffer(audioBuffer, voice.mimeType);
       voiceTranscript = maskPII(transcribed.transcript || '').trim();
       if (!voiceTranscript) {
-        await sendTelegramMessage(chatId, '🎤 Could not hear a clear question in that voice note. Please try again or type it.', token);
+        await sendTelegramMessage(chatId, 'Could not hear a clear question in that voice note. Please try again or type it.', token);
         return { ok: true, handled: 'voice_empty' };
       }
       queryText = voiceTranscript;
     } catch (err) {
       console.error('[TelegramCopilot] Voice transcription failed:', err.message);
-      await sendTelegramMessage(chatId, '⚠️ Unable to process your voice note right now. Please type your question.', token);
+      await sendTelegramMessage(chatId, 'Unable to process your voice note right now. Please type your question.', token);
       return { ok: true, handled: 'voice_error' };
     }
   } else {
@@ -696,7 +696,7 @@ export async function handleTelegramUpdate(update, { token = process.env.TELEGRA
     };
   } catch (err) {
     console.error('[TelegramCopilot] Error answering query:', err);
-    await sendTelegramMessage(chatId, '⚠️ Unable to analyze your financial records right now. Please try again shortly.', token);
+    await sendTelegramMessage(chatId, 'Unable to analyze your financial records right now. Please try again shortly.', token);
     return { ok: true, handled: 'error' };
   }
 }

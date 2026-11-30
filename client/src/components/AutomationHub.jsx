@@ -145,7 +145,13 @@ export default function AutomationHub({ workspaceId, token }) {
         {/* Card 1: TallyPrime XML Ingestion */}
         <div className="automation-card">
           <div className="automation-card-head">
-            <div className="automation-icon-box">📦</div>
+            <div className="automation-icon-box" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                <polyline points="14 2 14 8 20 8" />
+                <path d="M9 15l2 2 4-4" />
+              </svg>
+            </div>
             <div>
               <h3>TallyPrime Automated XML Sync</h3>
               <p>Two-way Tally.ERP 9 / TallyPrime XML voucher ingestion engine</p>
@@ -161,7 +167,13 @@ export default function AutomationHub({ workspaceId, token }) {
               onChange={handleFileSelect}
             />
             <label htmlFor="tally-xml-input" className="dropzone-label">
-              <span className="dropzone-icon">📥</span>
+              <span className="dropzone-icon" aria-hidden="true">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                  <polyline points="17 8 12 3 7 8" />
+                  <line x1="12" y1="3" x2="12" y2="15" />
+                </svg>
+              </span>
               <strong>{selectedFile ? selectedFile.name : 'Choose or drop Tally XML export'}</strong>
               <small>Accepts native TallyPrime & Tally.ERP 9 export documents</small>
             </label>
@@ -184,14 +196,14 @@ export default function AutomationHub({ workspaceId, token }) {
                 disabled={syncLoading}
                 style={{ width: '100%', marginTop: 8 }}
               >
-                {syncLoading ? 'Ingesting Vouchers…' : `⚡ Ingest ${xmlPreview.voucherCount} Vouchers to Cash Outlook`}
+                {syncLoading ? 'Ingesting Vouchers…' : `Ingest ${xmlPreview.voucherCount} Vouchers to Cash Outlook`}
               </button>
             </div>
           )}
 
           {syncStatus && (
             <div className="sync-success-box">
-              ✅ Successfully ingested <strong>{syncStatus.appliedCount}</strong> vouchers from <em>{syncStatus.company}</em> into live forecast.
+              Successfully ingested <strong>{syncStatus.appliedCount}</strong> vouchers from <em>{syncStatus.company}</em> into live forecast.
             </div>
           )}
 
@@ -203,7 +215,14 @@ export default function AutomationHub({ workspaceId, token }) {
         {/* Card 2: Daily Morning Cash Brief */}
         <div className="automation-card">
           <div className="automation-card-head">
-            <div className="automation-icon-box">🌅</div>
+            <div className="automation-icon-box" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
+                <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
+                <line x1="16" y1="2" x2="16" y2="6" />
+                <line x1="8" y1="2" x2="8" y2="6" />
+                <line x1="3" y1="10" x2="21" y2="10" />
+              </svg>
+            </div>
             <div>
               <h3>Daily {morningBrief?.scheduleIST || '07:00'} IST Morning Cash Brief</h3>
               <p>Executive WhatsApp & SMS briefing for founder & finance team</p>
@@ -225,14 +244,14 @@ export default function AutomationHub({ workspaceId, token }) {
                   className="kavach-btn-dark"
                   style={{ textDecoration: 'none' }}
                 >
-                  📱 Open in WhatsApp
+                  Open in WhatsApp
                 </a>
                 <button
                   type="button"
                   className="secondary"
                   onClick={copyBriefText}
                 >
-                  {briefCopied ? '✓ Copied!' : '📋 Copy Brief Text'}
+                  {briefCopied ? 'Copied' : 'Copy Brief Text'}
                 </button>
               </div>
             </div>
@@ -241,7 +260,7 @@ export default function AutomationHub({ workspaceId, token }) {
           )}
 
           <div className="brief-schedule-footer">
-            <span className="status-pill text-success">● {morningBrief?.schedulerEnabled ? 'Scheduled Daily' : 'Manual / Draft Ready'}</span>
+            <span className="status-pill text-success"><span className="kavach-kicker-dot" /> {morningBrief?.schedulerEnabled ? 'Scheduled Daily' : 'Manual / Draft Ready'}</span>
             <small>Schedule window: {morningBrief?.scheduleIST || '07:00'} IST</small>
           </div>
         </div>
@@ -249,7 +268,15 @@ export default function AutomationHub({ workspaceId, token }) {
         {/* Card 3: Section 43B(h) & Overdue WhatsApp Drips */}
         <div className="automation-card">
           <div className="automation-card-head">
-            <div className="automation-icon-box">⚖️</div>
+            <div className="automation-icon-box" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M12 3v18" />
+                <path d="M5 7h14" />
+                <path d="M5 7l-2 7h4l-2-7z" />
+                <path d="M19 7l-2 7h4l-2-7z" />
+                <path d="M8 21h8" />
+              </svg>
+            </div>
             <div>
               <h3>Section 43B(h) & Overdue Drips</h3>
               <p>Autonomous 4-stage debtor escalation and statutory compliance</p>
@@ -294,12 +321,12 @@ export default function AutomationHub({ workspaceId, token }) {
             disabled={cycleLoading}
             style={{ width: '100%', marginTop: 12 }}
           >
-            {cycleLoading ? 'Running Cycle…' : '⚡ Run Automated Follow-up Cycle Now'}
+            {cycleLoading ? 'Running Cycle…' : 'Run Automated Follow-up Cycle Now'}
           </button>
 
           {cycleResult && (
             <div className="sync-success-box" style={{ marginTop: 10 }}>
-              ✓ Automation cycle processed <strong>{cycleResult.jobsProcessed}</strong> job(s) at {new Date(cycleResult.executedAt).toLocaleTimeString()}.
+              Automation cycle processed <strong>{cycleResult.jobsProcessed}</strong> job(s) at {new Date(cycleResult.executedAt).toLocaleTimeString()}.
             </div>
           )}
         </div>

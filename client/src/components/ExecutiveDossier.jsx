@@ -29,7 +29,7 @@ export default function ExecutiveDossier({ forecast, workspaceName, asOfDate, on
       <div className="dossier-modal">
         <div className="dossier-actions-bar no-print">
           <button type="button" className="primary" onClick={() => window.print()}>
-            🖨️ {t("Print / Save as A4 PDF")}
+            {t("Print / Save as A4 PDF")}
           </button>
           <button type="button" className="secondary" onClick={onClose}>
             {t("Close")}

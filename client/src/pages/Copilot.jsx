@@ -49,7 +49,7 @@ export default function Copilot({ workspaceId }) {
       
       {entry.mode && (
         <span className="rag-mode-badge">
-          {entry.mode === 'gemini-rag' ? `✨ ${entry.model || 'Gemini'} Fin-RAG · Grounded` : '⚡ Deterministic Fin-RAG (Zero Hallucination)'}
+          {entry.mode === 'gemini-rag' ? `${entry.model || 'Gemini'} Fin-RAG · Grounded` : 'Deterministic Fin-RAG (Zero Hallucination)'}
         </span>
       )}
       

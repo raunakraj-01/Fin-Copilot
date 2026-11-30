@@ -136,9 +136,9 @@ export default function EngineeringInspector({ onClose }) {
                   <small>Eliminates IEEE-754 binary floating point precision drift</small>
                 </div>
                 <div className="safety-val">
-                  <code>0.1 + 0.2 = 0.30000000000000004 ❌ (Eliminated)</code>
+                  <code>0.1 + 0.2 = 0.30000000000000004 (Eliminated)</code>
                   <br />
-                  <code>Math.round(INR * 100) ∈ ℤ+ ✔ (Strictly Enforced)</code>
+                  <code>Math.round(INR * 100) ∈ ℤ+ (Strictly Enforced)</code>
                 </div>
               </div>
 

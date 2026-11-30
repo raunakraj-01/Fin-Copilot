@@ -186,21 +186,21 @@ export default function Section43bAuditor({ forecast, onClose }) {
           className={activeTab === 'payables' ? 'active' : ''}
           onClick={() => setActiveTab('payables')}
         >
-          🛡️ Payables Tax Disallowance (Sec 43B(h))
+          Payables Tax Disallowance (Sec 43B(h))
         </button>
         <button
           type="button"
           className={activeTab === 'receivables' ? 'active' : ''}
           onClick={() => setActiveTab('receivables')}
         >
-          ⚖️ Buyer Overdue & Legal Notice (MSMED Act)
+          Buyer Overdue & Legal Notice (MSMED Act)
         </button>
         <button
           type="button"
           className={activeTab === 'tax_calendar' ? 'active' : ''}
           onClick={() => setActiveTab('tax_calendar')}
         >
-          🗓️ Indian Statutory Tax Calendar (GSTR-3B / Adv. Tax)
+          Indian Statutory Tax Calendar (GSTR-3B / Adv. Tax)
         </button>
       </div>
 
@@ -269,7 +269,7 @@ export default function Section43bAuditor({ forecast, onClose }) {
                       </td>
                       <td>
                         {item.daysUntilDue < 0
-                          ? `${Math.abs(item.daysUntilDue)} days overdue ⚠️`
+                          ? <span className="text-danger">{Math.abs(item.daysUntilDue)} days overdue</span>
                           : item.daysUntilDue === 0
                           ? 'Due Today'
                           : `${item.daysUntilDue} days left`}
@@ -366,7 +366,7 @@ export default function Section43bAuditor({ forecast, onClose }) {
                           className="button secondary"
                           style={{ fontSize: '12px', padding: '4px 10px', textDecoration: 'none', display: 'inline-block' }}
                         >
-                          💬 Send Legal Nudge
+                          Send Legal Nudge
                         </a>
                       </td>
                     </tr>
@@ -413,7 +413,7 @@ export default function Section43bAuditor({ forecast, onClose }) {
                       </td>
                       <td>
                         <span className={`status-pill ${item.urgency === 'high' ? 'text-danger' : 'text-success'}`}>
-                          {item.urgency === 'high' ? '⚠️ High Cash Crunch Risk' : '✓ Liquidity Adequate'}
+                          {item.urgency === 'high' ? 'High Cash Crunch Risk' : 'Liquidity Adequate'}
                         </span>
                       </td>
                     </tr>

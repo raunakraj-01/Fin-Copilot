@@ -62,20 +62,20 @@ export async function generateMorningBrief(workspaceId, asOfDate = new Date().to
     timeZone: 'Asia/Kolkata',
   }).format(new Date(`${asOfDate}T00:00:00Z`));
 
-  // Build clean, high-impact WhatsApp Message Body
+  // Build clean, structured executive WhatsApp brief
   const lines = [
-    `🛡️ *Fin-Copilot Morning Cash Brief*`,
-    `📅 ${formattedDate} | ${context.workspaceName || 'Enterprise'}`,
+    `*Fin-Copilot Morning Cash Brief*`,
+    `${formattedDate} | ${context.workspaceName || 'Enterprise'}`,
     ``,
-    `💰 *Opening Cash:* ${formatIndianCurrency(openingCashPaise)}`,
-    `📈 *Inflows Expected Today:* ${formatIndianCurrency(todayInflowsPaise)}`,
-    `📉 *Outflows Expected Today:* ${formatIndianCurrency(todayOutflowsPaise)}`,
-    `🛡️ *30-Day Safe-to-Spend:* ${formatIndianCurrency(safeToSpendPaise)}`,
+    `*Opening Cash:* ${formatIndianCurrency(openingCashPaise)}`,
+    `*Inflows Expected Today:* ${formatIndianCurrency(todayInflowsPaise)}`,
+    `*Outflows Expected Today:* ${formatIndianCurrency(todayOutflowsPaise)}`,
+    `*30-Day Safe-to-Spend:* ${formatIndianCurrency(safeToSpendPaise)}`,
   ];
 
   if (topPriority) {
     lines.push(``);
-    lines.push(`📞 *Priority Call Today:*`);
+    lines.push(`*Priority Call Today:*`);
     lines.push(`• *${topPriority.counterparty}* (${topPriority.externalId}): ${formatIndianCurrency(topPriority.outstandingPaise)} overdue.`);
     lines.push(`  _${topPriority.reason}_`);
   }
@@ -83,12 +83,12 @@ export async function generateMorningBrief(workspaceId, asOfDate = new Date().to
   if (statutoryRisks.length > 0) {
     const totalRiskPaise = statutoryRisks.reduce((sum, item) => sum + (item.amountPaise - (item.settledPaise || 0)), 0);
     lines.push(``);
-    lines.push(`⚖️ *Section 43B(h) Statutory Alert:*`);
+    lines.push(`*Section 43B(h) Statutory Alert:*`);
     lines.push(`• ${statutoryRisks.length} buyer receivable(s) (${formatIndianCurrency(totalRiskPaise)}) past 15/45-day tax disallowance limit.`);
   }
 
   lines.push(``);
-  lines.push(`👉 *Live Risk Center:* ${clientOrigin().replace(/\/$/, '')}/cash-outlook`);
+  lines.push(`*Live Risk Center:* ${clientOrigin().replace(/\/$/, '')}/cash-outlook`);
 
   const whatsappText = lines.join('\n');
   const encodedWhatsappUrl = `https://wa.me/?text=${encodeURIComponent(whatsappText)}`;
