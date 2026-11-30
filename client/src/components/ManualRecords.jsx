@@ -126,8 +126,10 @@ export default function ManualRecords({ workspaceId, refreshKey }) {
         <label>{t("Fee payment date (optional)")}<input type="date" value={itemForm.actionCostDate} onChange={event => setItemForm({ ...itemForm, actionCostDate: event.target.value })} /><small>{t("Blank means the proposed action date. Known fees reduce forecast cash.")}</small></label>
         {['mandatory', 'negotiable', 'discretionary'].map(field => <label className="check" key={field}><input type="checkbox" checked={itemForm[field]} onChange={event => setItemForm({ ...itemForm, [field]: event.target.checked })} /> {t(field)}</label>)}
         {itemMessage && <p role="status" className="notice">{t(itemMessage)}</p>}
-        <button disabled={savingItem}>{t(savingItem ? 'Saving…' : editingId ? 'Save correction' : 'Add cash item')}</button>
-        {editingId && <button type="button" onClick={() => { setEditingId(''); setItemForm(initialItem); }}>{t("Cancel edit")}</button>}
+        <div className="form-actions cash-item-form-actions">
+          <button disabled={savingItem}>{t(savingItem ? 'Saving…' : editingId ? 'Save correction' : 'Add cash item')}</button>
+          {editingId && <button type="button" className="secondary" onClick={() => { setEditingId(''); setItemForm(initialItem); }}>{t("Cancel edit")}</button>}
+        </div>
       </form>
       <div className="cash-item-scroll"><ul>{items.map(item => <li key={item.id}>{item.externalId || item.counterparty} · {t(item.category)} · {t(money(item.outstandingPaise))}{t(" outstanding · ")}{item.expectedDate || 'date needs review'} <a href="#" className="cash-item-edit" onClick={event => { event.preventDefault(); edit(item); }}>{t("Edit")}</a></li>)}</ul></div>
     </div>
