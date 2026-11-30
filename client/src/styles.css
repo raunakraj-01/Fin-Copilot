@@ -3261,3 +3261,9 @@ html.dark .drip-step strong {
   font-size: 11px;
   color: var(--muted);
 }
+
+/* Setup page: scrollable cash-item list */
+.cash-item-scroll { width: min(640px, 100%); max-height: 360px; margin-right: auto; margin-top: 16px; padding: 4px 12px; overflow-y: auto; overscroll-behavior: contain; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); }
+.cash-item-scroll ul { margin: 0; padding-left: 20px; }
+.cash-item-scroll li { padding: 6px 0; }
+.cash-item-edit { margin-left: 6px; color: var(--accent); text-decoration: underline; cursor: pointer; }

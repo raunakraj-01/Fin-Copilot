@@ -129,7 +129,7 @@ export default function ManualRecords({ workspaceId, refreshKey }) {
         <button disabled={savingItem}>{t(savingItem ? 'Saving…' : editingId ? 'Save correction' : 'Add cash item')}</button>
         {editingId && <button type="button" onClick={() => { setEditingId(''); setItemForm(initialItem); }}>{t("Cancel edit")}</button>}
       </form>
-      <ul>{items.map(item => <li key={item.id}>{item.externalId || item.counterparty} · {t(item.category)} · {t(money(item.outstandingPaise))}{t(" outstanding · ")}{item.expectedDate || 'date needs review'} <button type="button" onClick={() => edit(item)}>{t("Edit")}</button></li>)}</ul>
+      <div className="cash-item-scroll"><ul>{items.map(item => <li key={item.id}>{item.externalId || item.counterparty} · {t(item.category)} · {t(money(item.outstandingPaise))}{t(" outstanding · ")}{item.expectedDate || 'date needs review'} <a href="#" className="cash-item-edit" onClick={event => { event.preventDefault(); edit(item); }}>{t("Edit")}</a></li>)}</ul></div>
     </div>
     <div className="card">
       <h2>{t("Monthly expenses")}</h2>
