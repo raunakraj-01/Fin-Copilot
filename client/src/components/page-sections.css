@@ -1,0 +1,108 @@
+/* Grouped page sections with a sticky jump bar. Uses the existing theme tokens only. */
+/* Full-width band so content scrolls under a blurred strip, like the app header above it. */
+.page-section-band {
+  position: sticky;
+  top: var(--page-section-top, 88px);
+  z-index: 40;
+  margin: -8px -24px;
+  padding: 8px 24px;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  background: color-mix(in srgb, var(--bg) 72%, transparent);
+}
+
+.page-section-nav {
+  display: flex;
+  gap: 2px;
+  width: fit-content;
+  max-width: 100%;
+  padding: 4px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  border-radius: 9999px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  box-shadow: 0 4px 18px rgba(22, 51, 45, 0.06);
+}
+
+.page-section-nav::-webkit-scrollbar { display: none; }
+
+.page-section-nav a {
+  flex: none;
+  padding: 6px 14px;
+  border-radius: 9999px;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 20px;
+  color: var(--muted);
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.page-section-nav a:hover { color: var(--text); background: var(--accent-soft); }
+.page-section-nav a:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+.page-section-nav a[aria-current='true'] {
+  background: var(--brand-forest);
+  color: #ffffff;
+  font-weight: 600;
+}
+
+html.dark .page-section-nav { box-shadow: 0 6px 22px rgba(0, 0, 0, 0.3); }
+html.dark .page-section-nav a[aria-current='true'] { background: #2ebd85; color: #0d1614; }
+
+.page-section {
+  min-width: 0;
+  scroll-margin-top: 140px;
+  padding-top: 28px;
+  border-top: 1px solid var(--border);
+}
+
+.page-section-band + .page-section {
+  padding-top: 16px;
+  border-top: 0;
+}
+
+.page-section-head h2 {
+  margin: 0;
+  font-family: inherit;
+  font-size: 20px;
+  font-weight: 650;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  color: var(--text);
+}
+
+.page-section-head p {
+  margin: 4px 0 0;
+  max-width: 720px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+/* Same 24px rhythm the pages already use between cards. */
+.page-section-body,
+.search-item {
+  display: grid;
+  align-content: start;
+  gap: 24px;
+  min-width: 0;
+}
+
+.page-section-body { margin-top: 16px; }
+.page-section-body > *,
+.search-item > * { min-width: 0; margin-top: 0 !important; margin-bottom: 0 !important; }
+.search-item:empty { display: none; }
+
+@media (max-width: 760px) {
+  .page-section-band { position: static; margin: 0; padding: 0; background: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
+  .page-section-nav { width: 100%; border-radius: 14px; }
+  .page-section { padding-top: 22px; scroll-margin-top: 128px; }
+  .page-section-body, .search-item { gap: 16px; }
+  .page-section-head h2 { font-size: 18px; }
+}
+
+/* Toggle buttons (e.g. "Account security") keep their natural width inside a grid item. */
+.search-item > button { justify-self: start; }

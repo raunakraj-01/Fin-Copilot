@@ -7,6 +7,13 @@ import BankReconciliation from '../components/BankReconciliation.jsx';
 import BusinessAccess from '../components/BusinessAccess.jsx';
 import TelegramConnect from '../components/TelegramConnect.jsx';
 import TrustCenter from '../components/TrustCenter.jsx';
+import { PageSection, SectionNav } from '../components/PageSections.jsx';
+
+const setupSections = [
+  { id: 'workspace', title: 'Workspace' },
+  { id: 'data', title: 'Data & imports' },
+  { id: 'connections', title: 'Connections & security' },
+];
 
 const fields = ['externalId', 'counterparty', 'amountInr', 'settledInr', 'dueDate', 'expectedDate', 'status',
   'mandatory', 'negotiable', 'discretionary', 'maxExtensionDays', 'earliestCollectionDate',
@@ -156,7 +163,11 @@ export default function SetupImport({ workspaceId, onWorkspaceCreated, businessR
   return <section className="setup-page">
     <h1>{t("Setup & Import")}</h1>
     <p>{t("Set opening cash and reserve, then add or import records.")}</p>
-    <form onSubmit={createWorkspace} className="card form-grid">
+    {message && <p role="status" className="notice">{t(message)}</p>}
+    <SectionNav sections={setupSections} />
+
+    <PageSection id="workspace" title="Workspace" description="Your business details, today’s bank balance and the reserve you never want to dip below.">
+    <form onSubmit={createWorkspace} className="card form-grid" data-search-id="setup-workspace">
       <label>{t("Business name")}<input value={form.name} onChange={event => setForm({ ...form, name: event.target.value })} required /></label>
       <label>Business GSTIN (optional)<input value={form.businessGstin} onChange={event => setForm({ ...form, businessGstin: event.target.value.toUpperCase() })} pattern="[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][A-Z0-9]Z[A-Z0-9]" maxLength="15" /></label>
       <label>{t("As-of date")}<input type="date" value={form.asOfDate} onChange={event => { setForm({ ...form, asOfDate: event.target.value }); setOpeningBalanceConfirmed(false); }} required /></label>
@@ -169,7 +180,12 @@ export default function SetupImport({ workspaceId, onWorkspaceCreated, businessR
         {workspaceId && <button type="button" className="secondary" disabled={busy || businessRole !== 'owner' || openingBalanceConfirmed !== openingBalanceKey} onClick={updateWorkspace}>{t("Save active workspace")}</button>}
       </div>
     </form>
-    <p>{t("CSV templates: ")}<a href="/templates/receivables.csv" download>{t("Receivables")}</a> · <a href="/templates/payables.csv" download>{t("Payables")}</a></p>
+    {workspaceId && businessRole === 'owner' && <div className="search-item" data-search-id="business-access"><BusinessAccess key={`access-${workspaceId}`} workspaceId={workspaceId} /></div>}
+    </PageSection>
+
+    <PageSection id="data" title="Data & imports" description="Bring in invoices and bills, keep records up to date, and match them against your bank.">
+    <div className="search-item" data-search-id="setup-import">
+    <p className="setup-templates">{t("CSV templates: ")}<a href="/templates/receivables.csv" download>{t("Receivables")}</a> · <a href="/templates/payables.csv" download>{t("Payables")}</a></p>
     <form onSubmit={inspect} className="card form-grid">
       <h2>{t("Import records")}</h2>
       <p>{t("Upload CSV, Excel (.xlsx), Tally XML (.xml), or JSON (.json) files.")}</p>
@@ -225,11 +241,14 @@ export default function SetupImport({ workspaceId, onWorkspaceCreated, businessR
       </details>)}
       <AsyncActionButton disabled={busy} busy={busy && activity === 'commit'} onClick={commitBatch} idleLabel={t("Commit reviewed rows")} doneLabel={t("Import complete")} steps={[t("Saving reviewed rows…"), t("Updating cash records…"), t("Refreshing forecast…")]} />
     </div>}
-    {workspaceId && <ManualRecords key={`records-${workspaceId}`} workspaceId={workspaceId} refreshKey={refreshKey} />}
-    {workspaceId && <BankReconciliation key={`bank-${workspaceId}`} workspaceId={workspaceId} refreshKey={refreshKey} onChanged={() => setRefreshKey(value => value + 1)} />}
-    {workspaceId && businessRole === 'owner' && <BusinessAccess key={`access-${workspaceId}`} workspaceId={workspaceId} />}
-    {workspaceId && <TelegramConnect key={`telegram-${workspaceId}`} workspaceId={workspaceId} />}
-    <TrustCenter key={`trust-${workspaceId}`} workspaceId={workspaceId} businessRole={businessRole} />
-    {message && <p role="status" className="notice">{t(message)}</p>}
+    </div>
+    {workspaceId && <div className="search-item" data-search-id="manual-records"><ManualRecords key={`records-${workspaceId}`} workspaceId={workspaceId} refreshKey={refreshKey} /></div>}
+    {workspaceId && <div className="search-item" data-search-id="bank-reconciliation"><BankReconciliation key={`bank-${workspaceId}`} workspaceId={workspaceId} refreshKey={refreshKey} onChanged={() => setRefreshKey(value => value + 1)} /></div>}
+    </PageSection>
+
+    <PageSection id="connections" title="Connections & security" description="Reach your cash records from Telegram and keep the account itself secure.">
+    {workspaceId && <div className="search-item" data-search-id="telegram"><TelegramConnect key={`telegram-${workspaceId}`} workspaceId={workspaceId} /></div>}
+    <div className="search-item setup-trust" data-search-id="trust-center"><TrustCenter key={`trust-${workspaceId}`} workspaceId={workspaceId} businessRole={businessRole} /></div>
+    </PageSection>
   </section>;
 }

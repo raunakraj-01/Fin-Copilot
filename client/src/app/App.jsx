@@ -12,6 +12,8 @@ import Operations from '../pages/Operations.jsx';
 import ActionCenter from '../pages/ActionCenter.jsx';
 import CapstoneDefenseModal from '../components/CapstoneDefenseModal.jsx';
 import PillNav from '../components/PillNav/PillNav.jsx';
+import FeatureSearch from '../components/FeatureSearch.jsx';
+import useSearchIsolation from '../search/useSearchIsolation.js';
 import logo from './logo.svg';
 
 const pages = {
@@ -39,6 +41,11 @@ const navSections = [
     keys: ['copilot', 'setup'],
   },
 ];
+// Short names used by the top navigation and the feature search.
+const navLabels = {
+  outlook: 'Dashboard', orders: 'Buyer search', rescue: 'Rescue Planner', shock: 'Shock Lab',
+  copilot: 'RAG Assistant', operations: 'Operations', setup: 'Setup', actions: 'Action Center',
+};
 const pageFromPath = pathname => Object.entries(pages).find(([, page]) => page[3] === pathname)?.[0];
 
 const formatInr = paise => `₹${new Intl.NumberFormat('en-IN', { maximumFractionDigits: 0 }).format(Math.round((paise || 0) / 100))}`;
@@ -143,6 +150,9 @@ function BusinessApp({ user, onLogout }) {
   const [riskAlerts, setRiskAlerts] = useState([]);
   const [demoBusy, setDemoBusy] = useState(false);
   const [demoVersion, setDemoVersion] = useState(0);
+  const [searchFocus, setSearchFocus] = useState(null);
+  const searchScopeRef = useRef(null);
+  useSearchIsolation(searchScopeRef, searchFocus?.entry.id, searchFocus?.token);
 
   useEffect(() => {
     if (typeof document !== 'undefined') {
@@ -192,6 +202,7 @@ function BusinessApp({ user, onLogout }) {
       window.history.replaceState(null, '', pages.outlook[3]);
     const followBrowserHistory = () => {
       const next = pageFromPath(window.location.pathname);
+      setSearchFocus(null);
       setPage(next || 'outlook');
     };
     followBrowserHistory();
@@ -202,13 +213,24 @@ function BusinessApp({ user, onLogout }) {
   const navigate = (nextPage, replace = false) => {
     const path = pages[nextPage][3];
     window.history[replace ? 'replaceState' : 'pushState'](null, '', path);
+    setSearchFocus(null);
     setPage(nextPage);
+  };
+  const selectSearchResult = (entry, query) => {
+    navigate(entry.page);
+    if (entry.id) setSearchFocus({ entry, query, token: Date.now() });
+  };
+  const clearSearchFocus = () => {
+    const target = searchFocus && searchScopeRef.current?.querySelector(`[data-search-id="${searchFocus.entry.id}"]`);
+    setSearchFocus(null);
+    if (target) requestAnimationFrame(() => target.scrollIntoView?.({ block: 'start', behavior: 'smooth' }));
   };
   const followLink = (event, nextPage) => {
     if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     event.preventDefault(); navigate(nextPage);
   };
   const selectWorkspace = value => {
+    setSearchFocus(null);
     if (!value) { localStorage.removeItem(`cashflowWorkspace:${user.id}`); setWorkspaceId(''); return; }
     const profile = typeof value === 'string' ? profiles.find(item => item.id === value) : value;
     if (!profile) return;
@@ -295,6 +317,8 @@ function BusinessApp({ user, onLogout }) {
         />
 
         <div className="kavach-nav-actions">
+          <FeatureSearch pageLabels={Object.fromEntries(Object.entries(navLabels).map(([key, label]) => [key, t(label)]))} onSelect={selectSearchResult} />
+
           {/* Interactive Notification Bell */}
           <div className="kavach-bell-wrap">
             <button
@@ -410,6 +434,12 @@ function BusinessApp({ user, onLogout }) {
 
     <main className="content">
       {accessError && <p role="alert">{accessError}</p>}
+      {searchFocus && <div className="search-filter-bar no-print" role="status">
+        <span>{t('Showing')} <strong>{t(searchFocus.entry.title)}</strong>{searchFocus.query ? <> {t('for')} “{searchFocus.query}”</> : null}</span>
+        <span className="search-filter-path">{t(navLabels[searchFocus.entry.page])}{searchFocus.entry.section ? ` › ${t(searchFocus.entry.section)}` : ''}</span>
+        <button type="button" className="secondary" onClick={clearSearchFocus}>{t('Show all')}</button>
+      </div>}
+      <div className="search-scope" ref={searchScopeRef}>
       <DashboardErrorBoundary key={`boundary:${page}:${workspaceId}:${demoVersion}`}>
         <Page
           key={`${page}:${workspaceId}:${demoVersion}`}
@@ -432,8 +462,11 @@ function BusinessApp({ user, onLogout }) {
           }}
           operationsItemId={operationsItemId}
           onOpenOffer={action => { setOperationsItemId(action); navigate('operations'); }}
+          searchTarget={searchFocus?.entry.open ? { open: searchFocus.entry.open, token: searchFocus.token } : null}
+          onSearchClear={() => setSearchFocus(null)}
         />
       </DashboardErrorBoundary>
+      </div>
     </main>
 
     <nav className="mobile-bottom-nav no-print" aria-label="Mobile Navigation">

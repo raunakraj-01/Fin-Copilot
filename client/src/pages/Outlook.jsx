@@ -12,12 +12,20 @@ import EngineeringInspector from '../components/EngineeringInspector.jsx';
 import MonteCarloEngine from '../components/MonteCarloEngine.jsx';
 import Section43bAuditor from '../components/Section43bAuditor.jsx';
 import EngineExplainer from '../components/EngineExplainer.jsx';
+import { PageSection, SectionNav } from '../components/PageSections.jsx';
 import { exportForecastToCsv, exportToTallyXml } from '../services/exportAudit.js';
+
+const outlookSections = [
+  { id: 'overview', title: 'Overview' },
+  { id: 'analysis', title: 'Analysis & exports' },
+  { id: 'spending', title: 'Spending & commitments' },
+  { id: 'schedule', title: 'Schedule & drivers' },
+];
 
 const money = value => new Intl.NumberFormat(locale(), { style: 'currency', currency: 'INR' }).format(value / 100);
 const compactMoney = value => new Intl.NumberFormat(locale(), { style: 'currency', currency: 'INR', notation: 'compact', maximumFractionDigits: 1 }).format(value / 100);
 
-export default function Outlook({ workspaceId, onNavigate, user, workspaceName, businessRole = 'owner', isDemo = false, onResetDemo, demoResetBusy = false, promiseDraft, onPromiseDraftConsumed }) {
+export default function Outlook({ workspaceId, onNavigate, user, workspaceName, businessRole = 'owner', isDemo = false, onResetDemo, demoResetBusy = false, promiseDraft, onPromiseDraftConsumed, searchTarget, onSearchClear }) {
   useLanguage();
   const [forecast, setForecast] = useState(null);
   const [error, setError] = useState('');
@@ -38,6 +46,20 @@ export default function Outlook({ workspaceId, onNavigate, user, workspaceName, 
       .catch(reason => { if (active) setError(reason.message); });
     return () => { active = false; };
   }, [workspaceId, refreshKey, forecastRefreshKey]);
+
+  // Feature search can ask for a tool that normally sits behind a button. Engines keep their
+  // plain-language explainer first, exactly like clicking the button.
+  useEffect(() => {
+    const open = searchTarget?.open;
+    if (!open) return;
+    if (open === 'monteCarlo' && !showMonteCarlo) setExplainEngine('monteCarlo');
+    if (open === 'section43b' && !showSection43b) setExplainEngine('section43b');
+    if (open === 'whatIf') setShowSimulator(true);
+    if (open === 'inspector') setShowInspector(true);
+    if (open === 'dossier') setShowDossier(true);
+  }, [searchTarget]);
+  // Closing the tool a search opened returns to the full page instead of an empty result.
+  const endSearchFor = open => { if (searchTarget?.open === open) onSearchClear?.(); };
 
   if (!workspaceId) return <section className="outlook-state"><h1>{t("Cash Outlook")}</h1><p>{t("Create a workspace and import records first.")}</p>
     <button type="button" onClick={() => onNavigate?.('setup')}>{t('Open Setup & Import')}</button></section>;
@@ -111,6 +133,10 @@ export default function Outlook({ workspaceId, onNavigate, user, workspaceName, 
       </div>
     </header>
 
+    <SectionNav sections={outlookSections} />
+
+    <PageSection id="overview" title="Overview">
+    <div className="search-item" data-search-id="outlook-summary">
     <div className={`outlook-risk-note is-${riskTone}`} role={riskTone === 'ok' ? undefined : 'alert'}>
       <span className="outlook-risk-badge">{t(riskLabel)}</span>
       <p>{t(risk.explanation)}</p>
@@ -123,8 +149,9 @@ export default function Outlook({ workspaceId, onNavigate, user, workspaceName, 
       <div className={`card outlook-risk${risk.worstCashPaise < 0 ? ' outlook-risk-negative' : ''}`}><small>{t('Lowest projected balance')}</small><strong>{t(money(risk.worstCashPaise))}</strong><span>{t(risk.worstDate)}. {t('First negative day')}: {t(risk.firstNegativeDate || 'None')}</span></div>
       <div className={`card${risk.firstReserveBreachDate ? ' outlook-risk-warning' : ''}`}><small>{t('Next reserve breach')}</small><strong>{t(risk.firstReserveBreachDate || 'None')}</strong>{reserveDay && <span>{t('Projected cash')}: {t(money(reserveDay.closingCashPaise))}</span>}</div>
     </div>
+    </div>
 
-    <section className="chart outlook-chart outlook-forecast-panel" aria-labelledby="outlook-forecast-heading">
+    <section className="chart outlook-chart outlook-forecast-panel" aria-labelledby="outlook-forecast-heading" data-search-id="outlook-forecast">
       <div className="outlook-chart-heading">
         <div><h2 id="outlook-forecast-heading">{t('Daily closing cash forecast')}</h2>
           <p>{t('Today')}: {today}. {t('Cash snapshot')}: {t(desk.snapshotDate || forecast.asOfDate)}</p></div>
@@ -177,7 +204,7 @@ export default function Outlook({ workspaceId, onNavigate, user, workspaceName, 
     </section>
 
     <div className="outlook-split">
-      <div className="card cash-desk-actions" aria-labelledby="cash-actions-heading">
+      <div className="card cash-desk-actions" aria-labelledby="cash-actions-heading" data-search-id="outlook-actions">
         <div className="outlook-card-heading">
           <h2 id="cash-actions-heading">{t('Prioritized actions')}</h2>
           {!!issues.totalCount && <p className="cash-issue-count" role="status">{t(`${issues.totalCount} unresolved data issue${issues.totalCount === 1 ? '' : 's'}`)}</p>}
@@ -188,7 +215,7 @@ export default function Outlook({ workspaceId, onNavigate, user, workspaceName, 
           <button type="button" className="secondary" onClick={() => onNavigate?.(action.page)}>{t('Review')}</button>
         </li>)}</ol> : <p className="outlook-empty">{t('No urgent actions from the current cash inputs.')}</p>}
       </div>
-      <section className="card outlook-data-freshness" aria-labelledby="outlook-freshness-heading">
+      <section className="card outlook-data-freshness" aria-labelledby="outlook-freshness-heading" data-search-id="outlook-freshness">
         <h2 id="outlook-freshness-heading">{t('Data freshness')}</h2>
         <dl>
           <div><dt>{t('Status')}</dt><dd className={freshness.stale ? 'is-stale' : 'is-current'}>{freshness.stale ? t(`Stale - ${freshness.staleDays} days`) : t('Current')}</dd></div>
@@ -198,9 +225,11 @@ export default function Outlook({ workspaceId, onNavigate, user, workspaceName, 
       </section>
     </div>
 
-    <CapitalHealthGauge forecast={forecast} />
+    <div className="search-item" data-search-id="capital-health"><CapitalHealthGauge forecast={forecast} /></div>
+    </PageSection>
 
-    <section className="outlook-tools no-print" aria-label={t('Forecast tools')}>
+    <PageSection id="analysis" title="Analysis & exports" description="Stress-test the forecast, check statutory exposure, or export it for your CA and Tally.">
+    <section className="outlook-tools no-print" aria-label={t('Forecast tools')} data-search-id="outlook-tools">
       <div className="outlook-tools-heading"><h2>{t('Tools and exports')}</h2><p>{t('Open an analysis or export the current forecast.')}</p></div>
       <div className="outlook-tool-list">
         <div className="outlook-tool-group" role="group" aria-label={t('Analysis')}>
@@ -217,18 +246,31 @@ export default function Outlook({ workspaceId, onNavigate, user, workspaceName, 
       </div>
     </section>
 
-    {explainEngine && <EngineExplainer engine={explainEngine} onClose={() => setExplainEngine('')}
-      onAccept={() => { if (explainEngine === 'monteCarlo') setShowMonteCarlo(true); else setShowSection43b(true); setExplainEngine(''); }} />}
-    {showMonteCarlo && <MonteCarloEngine forecast={forecast} onClose={() => setShowMonteCarlo(false)} />}
-    {showSection43b && <Section43bAuditor forecast={forecast} onClose={() => setShowSection43b(false)} />}
-    {showSimulator && <WhatIfSimulator forecast={forecast} onClose={() => setShowSimulator(false)} />}
+    <div className="search-item" data-search-id="monte-carlo">
+      {showMonteCarlo && <MonteCarloEngine forecast={forecast} onClose={() => { setShowMonteCarlo(false); endSearchFor('monteCarlo'); }} />}
+    </div>
+    <div className="search-item" data-search-id="section-43b">
+      {showSection43b && <Section43bAuditor forecast={forecast} onClose={() => { setShowSection43b(false); endSearchFor('section43b'); }} />}
+    </div>
+    <div className="search-item" data-search-id="what-if">
+      {showSimulator && <WhatIfSimulator forecast={forecast} onClose={() => { setShowSimulator(false); endSearchFor('whatIf'); }} />}
+    </div>
+    </PageSection>
 
-    <SpendingCheck key={`spending-${workspaceId}`} workspaceId={workspaceId} refreshKey={refreshKey}
-      businessRole={businessRole} isDemo={isDemo} onNavigate={onNavigate} onDataResolved={() => setForecastRefreshKey(value => value + 1)} />
-    <PaymentPromises key={workspaceId} workspaceId={workspaceId} onChanged={() => setRefreshKey(value => value + 1)}
-      initialDraft={promiseDraft} onDraftConsumed={onPromiseDraftConsumed} />
+    <PageSection id="spending" title="Spending & commitments" description="Check a purchase against your reserve and track what buyers have promised to pay.">
+    <div className="search-item" data-search-id="spending-check">
+      <SpendingCheck key={`spending-${workspaceId}`} workspaceId={workspaceId} refreshKey={refreshKey}
+        businessRole={businessRole} isDemo={isDemo} onNavigate={onNavigate} onDataResolved={() => setForecastRefreshKey(value => value + 1)} />
+    </div>
+    <div className="search-item" data-search-id="payment-promises">
+      <PaymentPromises key={workspaceId} workspaceId={workspaceId} onChanged={() => setRefreshKey(value => value + 1)}
+        initialDraft={promiseDraft} onDraftConsumed={onPromiseDraftConsumed} />
+    </div>
+    </PageSection>
+
+    <PageSection id="schedule" title="Schedule & drivers" description="Every receipt and payment in the forecast, and the ones that pull cash down most.">
     {events.length === 0 && <p className="notice">{t("No future cash movements are scheduled. Add or import records on Setup & Import, and check any data warnings below.")}</p>}
-    {events.length > 0 && <div className="card outlook-events"><div className="outlook-card-heading"><h2>{t("Scheduled receipts and payments")}</h2>
+    {events.length > 0 && <div className="card outlook-events" data-search-id="outlook-events"><div className="outlook-card-heading"><h2>{t("Scheduled receipts and payments")}</h2>
       <p>{events.length} {t('records')}</p></div><div className="table-scroll"><table>
       <thead><tr><th>{t("Date")}</th><th>{t("Record")}</th><th>{t("Direction")}</th><th className="num">{t("Amount")}</th><th>{t("Evidence")}</th></tr></thead>
       <tbody>{events.map((event, index) => <tr key={`${event.id}-${index}`}>
@@ -238,9 +280,13 @@ export default function Outlook({ workspaceId, onNavigate, user, workspaceName, 
         <td><span className={`outlook-evidence is-${event.confidenceState || 'scenario'}`}>{t(evidenceLabel(event.confidenceState))}</span></td>
       </tr>)}</tbody>
     </table></div></div>}
-    {risk.contributingItems.length > 0 && <div className="card outlook-drivers"><h2>{t("Largest outgoing drivers")}</h2><ol>{risk.contributingItems.slice(0, 5).map((item, index) =>
+    {risk.contributingItems.length > 0 && <div className="card outlook-drivers" data-search-id="outlook-drivers"><h2>{t("Largest outgoing drivers")}</h2><ol>{risk.contributingItems.slice(0, 5).map((item, index) =>
       <li key={`${item.cashItemId}-${index}`}><span className="date">{t(item.date)}</span><span className="name">{item.externalId || driverName(item.cashItemId)}</span><strong>{t(money(item.amountPaise))}</strong></li>)}</ol></div>}
-    {forecast.warnings.length > 0 && <div className="card outlook-warnings"><h2>{t("Data warnings")}</h2><ul>{forecast.warnings.map((warning, index) => <li key={index}>{t(warning)}</li>)}</ul></div>}
+    {forecast.warnings.length > 0 && <div className="card outlook-warnings" data-search-id="outlook-warnings"><h2>{t("Data warnings")}</h2><ul>{forecast.warnings.map((warning, index) => <li key={index}>{t(warning)}</li>)}</ul></div>}
+    </PageSection>
+
+    {explainEngine && <EngineExplainer engine={explainEngine} onClose={() => { endSearchFor(explainEngine); setExplainEngine(''); }}
+      onAccept={() => { if (explainEngine === 'monteCarlo') setShowMonteCarlo(true); else setShowSection43b(true); setExplainEngine(''); }} />}
     {showDossier && <ExecutiveDossier forecast={forecast} asOfDate={forecast.asOfDate} onClose={() => setShowDossier(false)} />}
     {showInspector && <EngineeringInspector onClose={() => setShowInspector(false)} />}
   </section>;

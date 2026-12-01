@@ -4,6 +4,14 @@ import ProactiveCollections from '../components/ProactiveCollections.jsx';
 import WhatsAppCaptureDesk from '../components/WhatsAppCaptureDesk.jsx';
 import ProcurementDesk from '../components/ProcurementDesk.jsx';
 import FulfillmentDesk from '../components/FulfillmentDesk.jsx';
+import { PageSection, SectionNav } from '../components/PageSections.jsx';
+
+const actionSections = [
+  { id: 'briefing', title: 'Briefing' },
+  { id: 'stock', title: 'Stock' },
+  { id: 'messages', title: 'Messages & collections' },
+  { id: 'procurement', title: 'Procurement & delivery' },
+];
 
 const money = value => new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format((value || 0) / 100);
 const todayIndia = () => {
@@ -221,6 +229,9 @@ export default function ActionCenter({ workspaceId, businessRole = 'owner', onNa
       <div className="page-actions"><button type="button" className="secondary" onClick={() => refresh().catch(cause => setError(cause.message))}>Refresh actions</button>
         <button type="button" onClick={() => navigator.clipboard?.writeText?.(digest)?.then(() => setMessage('Daily briefing copied.')).catch(() => setError('Could not copy the briefing.'))}>Copy daily briefing</button></div>
     </header>
+    {data && <SectionNav sections={actionSections} />}
+    <PageSection id="briefing" title="Briefing" description="Every signal that needs a decision today, grouped by area.">
+    <div className="search-item" data-search-id="action-briefing">
     <div className="action-briefing card"><div><h2>{alerts.length ? `${alerts.length} action group${alerts.length === 1 ? '' : 's'} need attention` : 'You’re up to date'}</h2>
       <p>{reserveText} Business data snapshot: {snapshot}{data?.workspace?.asOfDate && snapshot !== today ? ` , today is ${today}` : ''}.</p>
       <p className="muted">Signals refresh while this page is open. Date-based alerts use the workspace snapshot. Inventory reorder alerts use the thresholds you enter.</p></div>
@@ -290,8 +301,11 @@ export default function ActionCenter({ workspaceId, businessRole = 'owner', onNa
         <p className="muted">Dispatch creates one final-balance receivable. Collection reminders require a separate owner action.</p>
       </ActionCard>}
     </div>}
+    </div>
+    </PageSection>
 
-    {data && <section className="card stock-watch"><h2>Stock watchlist</h2>
+    {data && <PageSection id="stock" title="Stock" description="Items on hand and when to reorder them.">
+    <section className="card stock-watch" data-search-id="stock-watch"><h2>Stock watchlist</h2>
       {data.inventory.map(item => <StockRow key={item.id} item={item} busy={busyItem === item.id} onSave={value => updateStock(item, value)} onRemove={() => removeStock(item)} canEdit={businessRole === 'owner'} />)}
       {businessRole === 'owner' ? <form className="form-grid" onSubmit={addStock}>
         <label>Item name<input required maxLength="160" value={inventoryForm.name} onChange={event => setInventoryForm({ ...inventoryForm, name: event.target.value })} /></label>
@@ -305,11 +319,16 @@ export default function ActionCenter({ workspaceId, businessRole = 'owner', onNa
         <label>Unit cost (INR)<input required type="number" min="0" step="0.01" value={inventoryForm.unitCostRupees} onChange={event => setInventoryForm({ ...inventoryForm, unitCostRupees: event.target.value })} /></label>
         <button disabled={inventoryBusy}>{inventoryBusy ? 'Saving…' : 'Add stock item'}</button>
       </form> : <p>Only the business owner can edit stock watch thresholds.</p>}
-    </section>}
-    {data && businessRole === 'owner' && <ProactiveCollections workspaceId={workspaceId} token="" enabled />}
-    {data && <WhatsAppCaptureDesk workspaceId={workspaceId} businessRole={businessRole} refreshKey={workflowRefreshKey} onApproved={onCaptureApproved} />}
-    {data && <ProcurementDesk workspaceId={workspaceId} businessRole={businessRole} refreshKey={workflowRefreshKey} />}
-    {data && <FulfillmentDesk workspaceId={workspaceId} businessRole={businessRole} refreshKey={workflowRefreshKey} />}
+    </section>
+    </PageSection>}
+    {data && <PageSection id="messages" title="Messages & collections" description="Orders and payment promises captured from WhatsApp, and buyer follow-ups.">
+    <div className="search-item" data-search-id="whatsapp-capture"><WhatsAppCaptureDesk workspaceId={workspaceId} businessRole={businessRole} refreshKey={workflowRefreshKey} onApproved={onCaptureApproved} /></div>
+    {businessRole === 'owner' && <div className="search-item" data-search-id="action-collections"><ProactiveCollections workspaceId={workspaceId} token="" enabled /></div>}
+    </PageSection>}
+    {data && <PageSection id="procurement" title="Procurement & delivery" description="Purchases linked to stock and cash, and orders moving from dispatch to collection.">
+    <div className="search-item" data-search-id="procurement"><ProcurementDesk workspaceId={workspaceId} businessRole={businessRole} refreshKey={workflowRefreshKey} /></div>
+    <div className="search-item" data-search-id="fulfillment"><FulfillmentDesk workspaceId={workspaceId} businessRole={businessRole} refreshKey={workflowRefreshKey} /></div>
+    </PageSection>}
     {message && <p role="status">{message}</p>}{error && <p role="alert">{error}</p>}
   </section>;
 }

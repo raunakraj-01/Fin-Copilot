@@ -544,8 +544,12 @@ const PillNav = ({
       const parent = root.parentElement;
       if (!parent) return;
       const styles = getComputedStyle(parent);
+      // Space taken by whatever shares the row (brand, action buttons) is not available to the pills.
+      const siblings = [...parent.children].filter(child => child !== root && getComputedStyle(child).position !== 'absolute');
+      const siblingWidth = siblings.reduce((sum, child) => sum + child.getBoundingClientRect().width, 0);
+      const rowGap = (parseFloat(styles.columnGap) || 0) * siblings.length;
       const available =
-        parent.clientWidth - (parseFloat(styles.paddingLeft) || 0) - (parseFloat(styles.paddingRight) || 0);
+        parent.clientWidth - (parseFloat(styles.paddingLeft) || 0) - (parseFloat(styles.paddingRight) || 0) - siblingWidth - rowGap;
       const listWidth = measureListRef.current?.offsetWidth ?? 0;
       const height = readVar(root, '--pn-h');
       const pad = readVar(root, '--pn-pad');
@@ -560,7 +564,10 @@ const PillNav = ({
     };
     evaluate();
     const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(evaluate) : null;
-    if (root.parentElement && observer) observer.observe(root.parentElement);
+    if (root.parentElement && observer) {
+      observer.observe(root.parentElement);
+      [...root.parentElement.children].forEach(child => { if (child !== root) observer.observe(child); });
+    }
     if (observer) observer.observe(measureEl);
     return () => observer?.disconnect();
   }, [collapse, collapsed, joined, hasLogo, size]);

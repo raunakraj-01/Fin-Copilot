@@ -55,6 +55,11 @@ body { background: var(--app-paper); background-image: none; color: var(--app-in
 }
 html.dark .kavach-floating-nav { background: var(--app-surface); }
 .kavach-floating-nav > .pill-nav { min-width: 0; flex: 1 1 auto; justify-content: center; }
+/* Pill spacing steps down with the viewport so every link fits beside the brand and actions;
+   below ~1250px PillNav switches to its menu button. Colours and type are unchanged. */
+.kavach-floating-nav > .pill-nav { --pn-x: 16px !important; }
+@media (max-width: 1440px) { .kavach-floating-nav > .pill-nav { --pn-x: 13px !important; --pn-font: 14px !important; } }
+@media (max-width: 1320px) { .kavach-floating-nav > .pill-nav { --pn-x: 10px !important; --pn-gap: 4px !important; } }
 .kavach-nav-brand { transform: translateX(var(--app-space-md)); }
 .kavach-nav-actions { min-width: 0; gap: var(--app-space-xs); }
 .kavach-select-label { min-width: 0; }
@@ -268,7 +273,7 @@ html.dark .kavach-floating-nav { background: var(--app-surface); }
 .content .rag-source-card { border-color: var(--app-rule); border-radius: var(--app-radius-control); background: var(--app-surface-quiet); }
 
 .content .operations { gap: var(--app-space-md); }
-.content .operations > .card, .content .operations form.card {
+.content .operations > .card, .content .operations :is(.page-section-body, .search-item) > .card, .content .operations form.card {
   padding: var(--app-space-lg);
   border: var(--app-line) solid var(--app-rule);
   border-radius: var(--app-radius);
