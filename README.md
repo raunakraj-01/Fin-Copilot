@@ -1,380 +1,426 @@
-# Kavach Fin-Copilot (CashFlow Copilot)
+<div align="center">
 
-[![Node.js Version](https://img.shields.io/badge/Node.js-20%2B%20%7C%2022%20LTS-339933?logo=node.js&logoColor=white)](https://nodejs.org/)
-[![React Version](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)](https://react.dev/)
-[![MongoDB](https://img.shields.io/badge/Database-MongoDB%207.0-47A248?logo=mongodb&logoColor=white)](https://www.mongodb.com/)
-[![Vite](https://img.shields.io/badge/Bundler-Vite%207-646CFF?logo=vite&logoColor=white)](https://vitejs.dev/)
-[![Tests](https://img.shields.io/badge/Tests-55%20Files%20%7C%20295%20Passing-success?logo=vitest&logoColor=white)](https://vitest.dev/)
+<img src="client/src/app/logo.svg" width="72" alt="Kavach shield logo" />
 
-> **Autonomous 90-Day Liquidity Defense, Combinatorial Rescue Optimizer, Statutory Section 43B(h) Risk Radar & Voice-Enabled Telegram Fin-RAG for Indian MSMEs.**
+# Kavach Fin-Copilot
 
----
+**See the cash cliff 90 days out — and find the way around it.**
 
-## Table of Contents
+A deterministic cash-flow command center for Indian MSMEs: forecast, stress-test, rescue, and stay on the right side of Section 43B(h).
 
-- [Overview & The Problem](#overview--the-problem)
-- [System Architecture](#system-architecture)
-- [Core Capabilities](#core-capabilities)
-  - [1. Deterministic 90-Day Cash Roll-Forward](#1-deterministic-90-day-cash-roll-forward)
-  - [2. Combinatorial Pareto Rescue Optimizer](#2-combinatorial-pareto-rescue-optimizer)
-  - [3. Section 43B(h) Statutory Risk Radar](#3-section-43bh-statutory-risk-radar)
-  - [4. Stochastic Monte Carlo Risk Simulator & Shock Lab](#4-stochastic-monte-carlo-risk-simulator--shock-lab)
-  - [5. New Order Analyzer, Procurement & Capital Health](#5-new-order-analyzer-procurement--capital-health)
-  - [6. Privacy-Preserving Fin-RAG & Telegram Voice/Text Copilot](#6-privacy-preserving-fin-rag--telegram-voicetext-copilot)
-  - [7. Smart Ledger Ingestion & Bank Reconciliation](#7-smart-ledger-ingestion--bank-reconciliation)
-  - [8. Morning Briefs, WhatsApp Automation & Razorpay Links](#8-morning-briefs-whatsapp-automation--razorpay-links)
-  - [9. Enterprise Security, Multi-Tenant Isolation & DPDP Trust Center](#9-enterprise-security-multi-tenant-isolation--dpdp-trust-center)
-  - [10. Luxury Kavach Design System & Localization](#10-luxury-kavach-design-system--localization)
-- [Technology Stack](#technology-stack)
-- [Getting Started](#getting-started)
-  - [Prerequisites](#prerequisites)
-  - [Local Development Setup](#local-development-setup)
-  - [One-Click Isolated Demo](#one-click-isolated-demo)
-  - [Docker Containerized Run](#docker-containerized-run)
-- [Deployment](#deployment)
-- [Guided Demo Scenario](#guided-demo-scenario)
-- [API Reference](#api-reference)
-- [Verification & Quality Assurance](#verification--quality-assurance)
-- [Directory Structure](#directory-structure)
-- [Repository Notes](#repository-notes)
+<br />
 
----
+[![React](https://img.shields.io/badge/React-19-16332d?style=for-the-badge&logo=react&logoColor=2ebd85)](https://react.dev/)
+[![Node](https://img.shields.io/badge/Node-20%20%7C%2022%20LTS-16332d?style=for-the-badge&logo=node.js&logoColor=2ebd85)](https://nodejs.org/)
+[![MongoDB](https://img.shields.io/badge/MongoDB-7.0-16332d?style=for-the-badge&logo=mongodb&logoColor=2ebd85)](https://www.mongodb.com/)
+[![Vite](https://img.shields.io/badge/Vite-7-16332d?style=for-the-badge&logo=vite&logoColor=2ebd85)](https://vitejs.dev/)
+[![Tests](https://img.shields.io/badge/tests-326%20passing-2ebd85?style=for-the-badge&logo=vitest&logoColor=white)](#-tested-like-it-handles-money)
 
-## Overview & The Problem
+[**Quick start**](#-quick-start) &nbsp;·&nbsp; [**Tour**](#-a-quick-tour) &nbsp;·&nbsp; [**Features**](#-whats-inside) &nbsp;·&nbsp; [**Architecture**](#-architecture) &nbsp;·&nbsp; [**API**](#-reference)
 
-India's **6.3 Crore MSMEs** generate **30%+ of national GDP**, **45% of manufacturing output**, and **40% of exports**. Despite healthy unit economics, Tier-2/3 suppliers face chronic structural liquidity asymmetry:
+<br />
 
-- **Working Capital Mismatch:** Suppliers pay raw material vendors and payroll within 7–15 days, while enterprise OEMs enforce 60- to 120-day credit cycles. Over **₹12.8 Lakh Crore** sits locked in delayed B2B receivables.
-- **Section 43B(h) Statutory Compliance:** Under the MSMED Act & Finance Act (effective AY 2024–25), buyer delays beyond **45 days** (with written agreement) or **15 days** (without written agreement) trigger **corporate tax disallowance** and compound penal interest at **3× the RBI bank rate**.
-- **The Blindspot:** Traditional accounting ledgers (Tally, Zoho Books, spreadsheets) record historical vouchers—they do not forecast upcoming cash cliffs, evaluate order advance safety before acceptance, or rank mathematically optimal rescue options.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/hero-dark.jpg" />
+  <img src="docs/assets/readme/hero-light.jpg" alt="Kavach Cash Outlook: risk banner, four cash metrics and a 90-day closing cash forecast that dips below zero" width="100%" />
+</picture>
 
-**Kavach Fin-Copilot** closes this gap with a deterministic, audit-grade cash command center tailored for Indian MSME founders and accountants.
+<sub>Synthetic demo workspace. The hero follows your GitHub theme — switch to dark mode to see the other half.</sub>
 
----
+</div>
 
-## System Architecture
+<br />
 
-```mermaid
-flowchart TD
-    subgraph Client["React 19 SPA (Client)"]
-        UI["Kavach UI • PillNav • Dark/Light • EN / HI / KN"]
-        Pages["Views: Cash Outlook • Buyer Search / Orders • Rescue Planner\nShock Lab • RAG Assistant • Operations • Setup & Trust Center"]
-    end
+## ◆ Why Kavach
 
-    subgraph Gateway["Express API Gateway (Server)"]
-        Auth["Session Cookies, HMAC-SHA256 CSRF & Auth Rate Limiting\nOwner / Accountant RBAC"]
-        MultiTenant["Strict Business Workspace Scoping & Telemetry Audit"]
-        Sanitizer["Smart CSV/XLSX/JSON/XML Parser & CWE-1236 Sanitizer"]
-    end
+India's MSMEs pay suppliers and wages in 7–15 days but wait 60–120 days to be paid. Ledgers like Tally record what already happened; nobody tells the owner **which Tuesday the cash runs out**, **which order is safe to accept**, or **which mix of levers fixes the gap for the least money**.
 
-    subgraph CoreEngines["Deterministic Domain Engines"]
-        ForecastEngine["90-Day Cash Roll-Forward\nInteger Paise Arithmetic (ℤ_paise)"]
-        RescueOptimizer["Combinatorial Pareto Optimizer\nHypothetical Plan Isolation"]
-        Auditor43B["Section 43B(h) Statutory Auditor\nTax Impact & 3× RBI Penal Interest"]
-        MonteCarlo["Monte Carlo & Delay Stress Engine\n1,000 Box-Muller Paths • 95% L-VaR"]
-    end
+<table>
+<tr>
+<td align="center" width="33%"><h3>6.3 crore</h3><sub>MSMEs — 30%+ of GDP, 40% of exports</sub></td>
+<td align="center" width="33%"><h3>₹12.8 lakh crore</h3><sub>locked in delayed B2B receivables</sub></td>
+<td align="center" width="33%"><h3>45 days</h3><sub>before Section 43B(h) disallows the buyer's deduction</sub></td>
+</tr>
+</table>
 
-    subgraph AIAndSync["Intelligence & Channel Integrations"]
-        FinRAG["Gemini Fin-RAG + Deterministic Offline Fallback"]
-        Telegram["Multi-Tenant Telegram Copilot\nQR Link • Webhook • Voice Note Queries"]
-        TallyBank["Tally Prime XML Review Queue & Bank Matching Desk"]
-        Automation["Morning Cash Brief • n8n WhatsApp Captures • Razorpay Webhooks"]
-    end
+Kavach turns an owner's invoices, bills and bank balance into a day-by-day 90-day forecast, then answers the next question for them — with arithmetic you can audit, not guesses.
 
-    subgraph DataStore["Persistence Layer"]
-        MongoDB[("MongoDB 7.0 Multi-Tenant Store\n(Users, Workspaces, Items, Batches, Plans, Links)")]
-    end
+<br />
 
-    Client -->|HTTPS / Cookies / CSRF| Gateway
-    Gateway --> CoreEngines
-    Gateway --> AIAndSync
-    CoreEngines --> DataStore
-    AIAndSync --> DataStore
-```
+## ◆ What's inside
 
----
+<table>
+<tr>
+<td width="50%" valign="top">
 
-## Core Capabilities
+#### 📈 90-day cash roll-forward
+Every rupee as integer paise. Reserve-aware "safe to spend", first negative day, next reserve breach, and the payments that cause them.
 
-### 1. Deterministic 90-Day Cash Roll-Forward
-- **Integer Paise Representation ($\mathbb{Z}_{\text{paise}}$):** All ledger and forecast arithmetic uses exact integer paise (`₹1.00 = 100 paise`) to prevent floating-point rounding drift.
-- **Reserve-Aware Headroom:** Tracks opening cash balance against a configurable emergency cash reserve, highlighting real spendable headroom across dates (`YYYY-MM-DD`).
-- **Expected vs. Due Date Modeling:** Distinguishes contractual due dates from realistic owner-expected settlement dates.
+</td>
+<td width="50%" valign="top">
 
-### 2. Combinatorial Pareto Rescue Optimizer
-- **Shortfall Resolution:** Evaluates combinations of early-collection discounts, supplier payment extensions (`0–90` days), discretionary spend holds, and credit levers when projected cash breaches the reserve floor.
-- **2D Pareto Frontier:** Plots cost vs. liquidity recovered so founders can compare non-dominated rescue packages cleanly.
-- **Zero-Mutation Isolation:** Inspecting or saving a hypothetical rescue plan leaves underlying ledger items and cash records untouched.
+#### 🛟 Pareto rescue planner
+Searches combinations of early collections, supplier extensions and spend holds, then plots cost against cash recovered. Viewing a plan never touches real records.
 
-### 3. Section 43B(h) Statutory Risk Radar
-- **MSMED Horizon Tracking:** Monitors 15-day (no written contract) and 45-day (written contract) statutory payment windows.
-- **Statutory Penalty Quantification:** Computes buyer tax disallowance exposure and compound monthly penal interest (`3×` RBI bank rate).
-- **Demand Notice Readiness:** Surfaces buyer-level compliance risk and generates formal notice content from live overdue bills.
+</td>
+</tr>
+<tr>
+<td valign="top">
 
-### 4. Stochastic Monte Carlo Risk Simulator & Shock Lab
-- **Deterministic Delay Shock:** Stress-tests `7`, `15`, and `30`-day receivables delays to pinpoint deficit onset dates and root drivers.
-- **1,000-Path Monte Carlo Engine:** Uses Box-Muller Gaussian sampling to model collection timing uncertainty and report **95% Liquidity Value-at-Risk (L-VaR)**.
-- **Rescue Plan Robustness Check:** Validates whether selected rescue plans hold up under delayed buyer collections.
+#### 🎲 Monte Carlo & Shock Lab
+1,000 Box-Muller paths of buyer payment timing → deficit probability and 95% Liquidity Value-at-Risk. Deterministic 7/15/30-day delay shocks alongside.
 
-### 5. New Order Analyzer, Procurement & Capital Health
-- **Pre-Acceptance Order Simulation:** Evaluates incoming purchase orders against existing working capital commitments before committing raw-material spend.
-- **Safe Minimum Advance Calculator:** Calculates the exact upfront advance percentage required from the customer to avoid a negative cash dip during fulfillment.
-- **Procurement & Capital Health:** Plans phased supplier procurement schedules alongside buyer reliability scoring.
+</td>
+<td valign="top">
 
-### 6. Privacy-Preserving Fin-RAG & Telegram Voice/Text Copilot
-- **In-App Cash Copilot (`Copilot.jsx`):** Natural-language financial Q&A powered by Google Gemini (`@google/genai`) or OpenAI-compatible configuration, grounded strictly in the active workspace's ledger, recurring rules, forecast, and offers. Automatically falls back to a deterministic rule-based Fin-RAG engine when no external LLM key is configured or on timeout.
-- **Multi-Tenant Telegram Copilot (Text + Voice Notes):**
-  - Self-serve connection in **Setup & Import** via **PC QR Code** (`t.me/<bot>?start=...`) or deep link, with live connection polling (`/api/telegram/status`, `/api/telegram/link-code`, `/api/telegram/unlink`).
-  - Supports **production HTTPS webhooks** (`/api/webhooks/telegram` secured by HMAC-derived `X-Telegram-Bot-Api-Secret-Token`) as well as opt-in local polling (`TELEGRAM_MULTI_TENANT_POLLING=1`).
-  - **Voice Note Support:** MSME founders can send voice messages in Telegram (`audio/ogg`, `opus`, `mpeg`, `mp4`, `m4a`, `wav`, `webm`; capped at 2 MB / 120 seconds) and receive grounded financial answers directly in chat.
+#### ⚖️ Section 43B(h) radar
+Tracks the 15- and 45-day MSMED windows, quantifies tax disallowance and 3× RBI-rate penal interest, and drafts the demand notice.
 
-### 7. Smart Ledger Ingestion & Bank Reconciliation
-- **Multi-Format Imports:** Inspects, validates, and idempotently commits **CSV, XLSX, JSON, and Tally XML** files via `/api/workspaces/:workspaceId/imports/*`.
-- **India-Ready Spreadsheet Flexibility:**
-  - Automatically parses Indian dates (`DD-MM-YYYY`, `DD/MM/YYYY`, `YYYY-MM-DD`, Excel serial dates).
-  - Auto-maps common Tally / Vyapar / Zoho / Excel header variations (`Party`, `Vendor`, `Bill No`, `Pending Amount`, `Due Date`, etc.).
-  - Supports optional defaulting of missing expected dates to due dates alongside row-level review and inline overrides.
-  - Enforces **CWE-1236 formula injection sanitization** and strict UTF-8 / magic-byte upload checks.
-- **Tally Prime Sync & Bank Matching:** PowerShell Tally Prime XML sync pushes voucher diffs to an owner review queue (`Operations.jsx`), while Bank Matching reconciles statement credits/debits with partial settlement support and duplicate guards.
+</td>
+</tr>
+<tr>
+<td valign="top">
 
-### 8. Morning Briefs, WhatsApp Automation & Razorpay Links
-- **Scheduled Morning Cash Brief:** Configurable daily IST dispatch (`MORNING_BRIEF_ALLOW_SEND`, `MORNING_BRIEF_SCHEDULE=07:00`, `MORNING_BRIEF_WEBHOOK_URL`) summarizing opening cash, near-term deficit risk, and top actions.
-- **Supervised WhatsApp Captures & Follow-Ups:** Stages incoming WhatsApp `ORDER|...` and `PROMISE|...` drafts from n8n workflows using per-business automation credentials (no blind auto-posting).
-- **Razorpay Payment Links:** Generates payment links for overdue invoices and reconciles paid events idempotently via signature-verified `/api/webhooks/razorpay`.
+#### 🧾 New order analyzer
+Models a purchase order against existing commitments and returns the **minimum customer advance** that keeps cash above zero through fulfilment.
 
-### 9. Enterprise Security, Multi-Tenant Isolation & DPDP Trust Center
-- **Authentication & RBAC:** Scrypt/salted password hashing (8–128 characters), opaque HTTP-only session cookies, HMAC-SHA256 CSRF validation, strict **Owner / Accountant** role checks, and configurable sliding/exponential auth rate limiting.
-- **Trust Center (`TrustCenter.jsx` in Setup & Import):** Provides owner self-service for password updates, one-time emergency **recovery codes**, append-only workspace **audit logs** (`/trust/audit`), full workspace JSON **data export** (`/trust/export`), and **DPDP-compliant workspace & user account erasure**.
+</td>
+<td valign="top">
 
-### 10. Luxury Kavach Design System & Localization
-- **Interface:** Floating `PillNav` workspace switcher/header bar, light/dark mode support, and modular CSS components.
-- **Multilingual UI:** Built-in client localization (`client/src/i18n/index.js`) supporting **English**, **Hindi (हिंदी)**, and **Kannada (ಕನ್ನಡ)**.
+#### 💬 Fin-RAG copilot + Telegram
+Ask in plain language, in the app or from Telegram — text or voice notes. Grounded in the workspace ledger, with a deterministic fallback when no LLM key is set.
 
----
+</td>
+</tr>
+<tr>
+<td valign="top">
 
-## Technology Stack
+#### 📥 India-ready ingestion
+CSV, XLSX, JSON and Tally XML. Indian date formats, Tally/Vyapar/Zoho header mapping, row-level review, formula-injection sanitising, bank statement matching.
 
-| Layer | Technologies |
-| :--- | :--- |
-| **Frontend** | React 19 (`^19.2.0`), Vite 7 (`^7.1.9`), Recharts (`^3.2.1`), Custom CSS |
-| **Backend** | Node.js 20+ / 22 LTS, Express 4.21, Mongoose 8.19, Zod 4, Multer 2.5, PapaParse 5.7, `read-excel-file` |
-| **Database** | MongoDB 7.0 (Atlas / Local `mongod` / `mongodb-memory-server` for tests & ephemeral demo) |
-| **AI & Voice** | Google Gemini (`@google/genai`), Optional OpenAI-compatible model config, Deterministic Offline Fin-RAG |
-| **Integrations** | Telegram Bot API (Webhook + Voice Notes), Tally Prime XML Agent, n8n / WhatsApp Cloud, Razorpay Webhooks |
-| **Testing** | Vitest 4.1, Supertest 7.1, React Testing Library 16.3, jsdom 29 |
+</td>
+<td valign="top">
 
----
+#### ⚡ Automation
+Morning cash brief, supervised WhatsApp order/promise capture via n8n, Razorpay payment links with signature-verified webhooks, Tally sync review queue.
 
-## Getting Started
+</td>
+</tr>
+<tr>
+<td valign="top">
 
-### Prerequisites
+#### 🔎 Feature search
+Press <kbd>/</kbd> or <kbd>Ctrl</kbd> <kbd>K</kbd> anywhere. Type "telegram" or "monte carlo" and Kavach takes you there and shows just that card.
 
-- **Node.js:** `v20.x` or `v22.x` LTS
-- **npm:** `v10.x` or higher
-- **MongoDB:** Local MongoDB (`mongodb://127.0.0.1:27017/cashflow_copilot`) or MongoDB Atlas URI (not required for `npm run demo` or `npm test`, which run in-memory MongoDB)
+</td>
+<td valign="top">
 
----
+#### 🔐 Built to hold financial data
+Session cookies, HMAC CSRF, Owner/Accountant roles, strict per-business isolation, recovery codes, audit log, data export and DPDP account erasure.
 
-### Local Development Setup
+</td>
+</tr>
+</table>
 
-1. **Clone the repository:**
-   ```bash
-   git clone https://github.com/raunakraj-01/Fin-Copilot.git
-   cd Fin-Copilot
-   ```
+<p align="center"><sub>Fully localised in <b>English</b>, <b>हिंदी</b> and <b>ಕನ್ನಡ</b> · light and dark themes · works down to phone width</sub></p>
 
-2. **Install server and client dependencies:**
-   ```bash
-   npm --prefix server install
-   npm --prefix client install
-   ```
+<br />
 
-3. **Configure environment variables:**
-   ```bash
-   cp server/.env.example server/.env
-   ```
-   Key core settings in `server/.env` (see [`server/.env.example`](server/.env.example) for all optional flags including `GEMINI_*`, `TELEGRAM_*`, `RAZORPAY_*`, `MORNING_BRIEF_*`, and `RATE_LIMIT_*`):
-   ```env
-   PORT=5000
-   MONGODB_URI=mongodb://127.0.0.1:27017/cashflow_copilot
-   CLIENT_ORIGIN=http://localhost:5173
-   ALLOWED_ORIGINS=http://localhost:5173
-   NODE_ENV=development
-   ```
+## ◆ A quick tour
 
-4. **Verify database connectivity & optionally seed realistic data:**
-   ```bash
-   npm run db:check
-   npm run seed:realworld
-   ```
+<img src="docs/assets/readme/search.jpg" alt="Search field open in the navigation bar with 'monte' typed and the Monte Carlo risk engine as the top result" width="100%" />
+<p align="center"><sub><b>Search from anywhere.</b> Results are grouped by page and match related words — "bot" finds Telegram, "msme" finds 43B(h).</sub></p>
 
-5. **Run development servers (two terminals):**
-   ```bash
-   # Terminal 1: Express API on port 5000 (auto-reload via --watch)
-   npm run dev
+<br />
 
-   # Terminal 2: Vite React app on port 5173
-   npm --prefix client run dev
-   ```
-   Open `http://localhost:5173` in your browser.
+<table>
+<tr>
+<td width="50%"><img src="docs/assets/readme/monte-carlo.jpg" alt="Monte Carlo engine showing 100% deficit probability, 95% L-VaR of minus 6.82 lakh rupees and P10/P50/P90 cash corridors" /></td>
+<td width="50%"><img src="docs/assets/readme/rescue.jpg" alt="Rescue Planner with current lowest cash, first negative day, 1,023 combinations evaluated and a Pareto frontier chart" /></td>
+</tr>
+<tr>
+<td align="center"><sub><b>Monte Carlo.</b> P10 / P50 / P90 cash corridors and Liquidity VaR across 1,000 runs.</sub></td>
+<td align="center"><sub><b>Rescue Planner.</b> 1,023 combinations scored; only non-dominated plans survive.</sub></td>
+</tr>
+</table>
 
----
+<br />
 
-### One-Click Isolated Demo
+<table>
+<tr>
+<td width="33%"><img src="docs/assets/readme/mobile-dashboard.jpg" alt="Cash Outlook on a phone" /></td>
+<td width="33%"><img src="docs/assets/readme/mobile-search.jpg" alt="Search open on a phone with Telegram connect as the result" /></td>
+<td width="33%"><img src="docs/assets/readme/mobile-telegram.jpg" alt="Telegram connect card shown on its own after searching on a phone" /></td>
+</tr>
+<tr>
+<td align="center" colspan="3"><sub><b>On a phone.</b> Same app, same data — down to 400px.</sub></td>
+</tr>
+</table>
 
-Launch a self-contained ephemeral demo backed by `mongodb-memory-server` (no local MongoDB setup needed; changes reset on exit):
+<br />
+
+## ◆ Quick start
+
+**Try it in one command.** No MongoDB needed — the demo runs on a throwaway in-memory database and forgets everything on exit.
 
 ```bash
+npm --prefix server install && npm --prefix client install
 npm run demo
 ```
 
-1. Open `http://localhost:5000`.
-2. Either click **Try demo** / **Use seeded demo workspace** on the auth screen, or register a new account (passwords must be `8–128` characters) and explore the pre-loaded Indian MSME manufacturing dataset.
+Open **http://localhost:5000**, create an account (8+ character password), then pick **Try our demo** from the business menu to load a sample Indian manufacturer that is about to run out of cash.
 
----
+<details>
+<summary><b>Local development with a real database</b></summary>
 
-### Docker Containerized Run
+<br />
 
-Build and start the production container alongside MongoDB 7.0 via [`docker-compose.yml`](docker-compose.yml):
+Requires Node.js 20 or 22 LTS and MongoDB (local `mongod` or Atlas).
 
 ```bash
-cp .env.production.example .env.production
-# Update SESSION_SECRET and any integration keys in .env.production
+git clone https://github.com/raunakraj-01/Fin-Copilot.git
+cd Fin-Copilot
+
+npm --prefix server install
+npm --prefix client install
+cp server/.env.example server/.env      # then set MONGODB_URI
+
+npm run db:check                         # verify the connection
+npm run seed:realworld                   # optional realistic data
+```
+
+```bash
+npm run dev                    # terminal 1 · API on :5000, auto-reload
+npm --prefix client run dev    # terminal 2 · Vite on :5173
+```
+
+Minimum `server/.env`:
+
+```env
+PORT=5000
+MONGODB_URI=mongodb://127.0.0.1:27017/cashflow_copilot
+CLIENT_ORIGIN=http://localhost:5173
+ALLOWED_ORIGINS=http://localhost:5173
+NODE_ENV=development
+```
+
+Everything else — `GEMINI_*`, `OPENAI_*`, `TELEGRAM_*`, `RAZORPAY_*`, `MORNING_BRIEF_*`, `RATE_LIMIT_*` — is optional and documented in [`server/.env.example`](server/.env.example).
+
+</details>
+
+<details>
+<summary><b>Docker</b></summary>
+
+<br />
+
+```bash
+cp .env.production.example .env.production   # set SESSION_SECRET and any keys
 docker compose --env-file .env.production up -d --build
 ```
 
-- Application URL: `http://localhost:5000`
-- Liveness check: `http://localhost:5000/api/healthz`
-- Readiness check: `http://localhost:5000/api/readyz`
+App on `http://localhost:5000` · liveness `/api/healthz` · readiness `/api/readyz`
 
----
+</details>
 
-## Deployment
+<details>
+<summary><b>A five-minute demo script</b></summary>
 
-Production blueprints are included in the repository:
+<br />
 
-- **Enterprise Runbook:** See [`DEPLOYMENT.md`](DEPLOYMENT.md) for Docker Compose, AWS ECS Fargate, Google Cloud Run, Caddy TLS reverse proxy setup, and SRE health probes.
-- **Render:** [`render.yaml`](render.yaml) builds from [`Dockerfile`](Dockerfile) with health checks on `/api/healthz`. Set `NODE_ENV=production`, `PORT=5000`, `MONGODB_URI`, and optional keys such as `GEMINI_API_KEY` and `TELEGRAM_BOT_TOKEN` in Render environment settings.
-- **Vercel:** [`vercel.json`](vercel.json) + [`api/index.js`](api/index.js) provide serverless `/api/*` routing alongside the built static client (`client/dist`).
+1. **Dashboard** — the risk banner names the day cash goes negative and the payment that causes it.
+2. Press <kbd>/</kbd>, type **monte**, press <kbd>Enter</kbd> — run 1,000 simulated futures.
+3. **Rescue Planner** → *Find rescue options* — compare plans on the Pareto frontier; your records stay unchanged.
+4. **Buyer search** — model an ₹8,00,000 order with ₹5,00,000 of raw material and read the minimum safe advance.
+5. **RAG Assistant** — ask *"when do I run out of cash?"*, or link Telegram from **Setup → Connections & security** and ask from your phone.
 
----
+</details>
 
-## Guided Demo Scenario
+<br />
 
-Reproduce the flagship MSME liquidity crunch workflow:
+## ◆ Architecture
 
-1. Open `http://localhost:5173` (or `http://localhost:5000` in `npm run demo`).
-2. Create an account or launch the **Try demo** Indian MSME workspace (or create a workspace with `asOfDate: 2026-11-01`, `₹2,00,000` opening cash, `₹0` reserve, and import [`fixtures/receivables.csv`](fixtures/receivables.csv) and [`fixtures/payables.csv`](fixtures/payables.csv)).
-3. **Dashboard (Cash Outlook):** Inspect the 90-day trajectory showing the projected shortfall onset and daily movement breakdown.
-4. **Rescue Planner:** Click **Find rescue options** to compute candidate packages on the Pareto cost-vs-cash frontier and verify zero ledger mutation.
-5. **Buyer Search (New Order Analyzer):** Model an incoming order (e.g., `₹8,00,000` order value with `₹5,00,000` raw material cost) to compute the safe minimum customer advance %.
-6. **RAG Assistant / Telegram:** Ask live questions in the Copilot tab—or scan the QR code in **Setup → Telegram Connect** to query balances and send voice notes from Telegram.
+```mermaid
+flowchart LR
+    subgraph Client["React 19 · Vite"]
+        UI["Dashboard · Rescue · Shock Lab · Orders<br/>Copilot · Operations · Setup · Action Center"]
+    end
 
----
+    subgraph API["Express gateway"]
+        Guard["Sessions · CSRF · rate limits<br/>Owner / Accountant RBAC<br/>per-business scoping"]
+    end
 
-## API Reference
+    subgraph Engines["Deterministic engines"]
+        F["90-day forecast<br/>integer paise"]
+        R["Pareto rescue<br/>no-mutation plans"]
+        M["Monte Carlo<br/>& delay shock"]
+        S["Section 43B(h)<br/>auditor"]
+    end
 
-All monetary fields are encoded as **integer paise** (`₹1.00 = 100 paise`) and dates as `YYYY-MM-DD`. Workspace routes enforce authenticated session membership and CSRF headers.
+    subgraph Channels["Intelligence & channels"]
+        AI["Gemini Fin-RAG<br/>+ offline fallback"]
+        TG["Telegram<br/>text & voice"]
+        IO["Tally sync · bank matching<br/>WhatsApp · Razorpay"]
+    end
 
-### Health & Auth
-| Method | Endpoint | Description |
-| :--- | :--- | :--- |
-| `GET` | `/api/health` | Basic service health & demo mode status |
-| `GET` | `/api/healthz` | Container liveness probe |
-| `GET` | `/api/readyz` | Readiness probe (DB state, uptime, heap usage) |
-| `POST` | `/api/auth/register` / `/login` / `/logout` | Session authentication (`8–128` char password) |
-| `POST` | `/api/auth/recovery-codes` / `/recover` | Generate & redeem single-use recovery codes |
-| `DELETE` | `/api/auth/account` | Permanent DPDP user account erasure |
+    DB[("MongoDB 7")]
 
-### Workspaces, Imports & Core Finance
-| Method | Endpoint | Description |
-| :--- | :--- | :--- |
-| `POST` | `/api/workspaces/demo` | Provision an isolated demo workspace |
-| `GET/POST` | `/api/workspaces` | List or create business workspaces |
-| `PATCH/DELETE` | `/api/workspaces/:workspaceId` | Update settings or erase workspace (Owner) |
-| `POST` | `/api/workspaces/:workspaceId/imports/inspect` | Parse & normalize CSV/XLSX/JSON/XML uploads |
-| `POST` | `/api/workspaces/:workspaceId/imports/:batchId/commit` | Idempotently commit inspected import batch |
-| `GET` | `/api/workspaces/:workspaceId/forecast` | Compute deterministic cash forecast (`?horizonDays=90`) |
-| `POST` | `/api/workspaces/:workspaceId/shock/analyze` | Stress-test receivable delays & liquidity risk |
-| `POST` | `/api/workspaces/:workspaceId/rescue/analyze` | Generate Pareto-optimal rescue plans |
-| `POST` | `/api/workspaces/:workspaceId/orders/analyze` | Evaluate prospective order advance requirements |
-
-### AI, Telegram, Operations & Trust
-| Method | Endpoint | Description |
-| :--- | :--- | :--- |
-| `POST` | `/api/workspaces/:workspaceId/copilot/chat` | Query Gemini / deterministic Fin-RAG copilot |
-| `GET/POST` | `/api/workspaces/:workspaceId/telegram/status` · `/link-code` · `/unlink` | Self-serve QR / deep-link Telegram workspace binding |
-| `POST` | `/api/webhooks/telegram` | Telegram Bot webhook (text + voice note updates) |
-| `GET` | `/api/workspaces/:workspaceId/trust/audit` · `/export` | Owner audit log & full JSON workspace export |
-| `POST/GET` | `/api/workspaces/:workspaceId/sync/*` | Tally Prime XML sync & owner change-review queue |
-| `POST` | `/api/workspaces/:workspaceId/bank/*` | Bank statement matching & partial settlement |
-| `POST` | `/api/capture-automation/messages` | Ingest supervised WhatsApp captures (`n8n`) |
-| `POST` | `/api/webhooks/razorpay` | Signature-verified Razorpay payment confirmation |
-
----
-
-## Verification & Quality Assurance
-
-The automated Vitest suite runs across **55 test files (295 passing tests)** covering financial invariants, CWE-1236 sanitization, auth/multi-tenant isolation, Telegram text & voice flows, flexible Indian CSV/XLSX imports, and React UI behavior using isolated in-memory MongoDB instances:
-
-```bash
-# Run the complete server + UI test suite
-npm test
-
-# Run a focused test file
-npm --prefix server test -- tests/finance-api.test.js
-
-# Verify client production bundle build
-npm run build
+    Client -- "HTTPS · cookies · CSRF" --> API
+    API --> Engines
+    API --> Channels
+    Engines --> DB
+    Channels --> DB
 ```
 
-Verified guarantees include:
-- **Integer Paise Invariance:** Zero floating-point drift across 90-day roll-forward balances.
-- **Hypothetical Plan Isolation:** Order modeling, shock tests, and rescue plans leave actual ledger items untouched.
-- **Tenant & Role Boundaries:** Cross-workspace reads/mutations and unauthorized Accountant actions fail closed at the middleware/service layer.
+Every financial answer starts in a deterministic engine. Language models only choose how to explain numbers the engines already produced — they never invent them.
 
----
+<br />
 
-## Directory Structure
+## ◆ Tested like it handles money
+
+```bash
+npm test                                                   # full suite
+npm --prefix server test -- tests/finance-api.test.js      # one file
+npm run build                                              # production bundle
+```
+
+**58 test files · 326 tests**, run against isolated in-memory MongoDB instances. The invariants they guard:
+
+| Guarantee | What it means |
+| :-- | :-- |
+| **Integer paise** | Money is never a float. 90 days of roll-forward, zero rounding drift. |
+| **Hypotheticals stay hypothetical** | Rescue plans, order models and shock tests leave real records untouched. |
+| **Tenants never touch** | Cross-business reads and writes, and Accountant-only overreach, fail closed. |
+| **Hostile input is inert** | Spreadsheet formula injection (CWE-1236) is neutralised on import; uploads are checked by magic bytes. |
+
+<br />
+
+## ◆ Built with
+
+<p>
+<img src="https://img.shields.io/badge/React_19-16332d?style=flat-square&logo=react&logoColor=2ebd85" alt="React 19" />
+<img src="https://img.shields.io/badge/Vite_7-16332d?style=flat-square&logo=vite&logoColor=2ebd85" alt="Vite 7" />
+<img src="https://img.shields.io/badge/Recharts_3-16332d?style=flat-square" alt="Recharts 3" />
+<img src="https://img.shields.io/badge/Express_4-16332d?style=flat-square&logo=express&logoColor=2ebd85" alt="Express 4" />
+<img src="https://img.shields.io/badge/Mongoose_8-16332d?style=flat-square&logo=mongoose&logoColor=2ebd85" alt="Mongoose 8" />
+<img src="https://img.shields.io/badge/Zod_4-16332d?style=flat-square&logo=zod&logoColor=2ebd85" alt="Zod 4" />
+<img src="https://img.shields.io/badge/Gemini-16332d?style=flat-square&logo=googlegemini&logoColor=2ebd85" alt="Google Gemini" />
+<img src="https://img.shields.io/badge/Telegram_Bot_API-16332d?style=flat-square&logo=telegram&logoColor=2ebd85" alt="Telegram Bot API" />
+<img src="https://img.shields.io/badge/Razorpay-16332d?style=flat-square&logo=razorpay&logoColor=2ebd85" alt="Razorpay" />
+<img src="https://img.shields.io/badge/Vitest_4-16332d?style=flat-square&logo=vitest&logoColor=2ebd85" alt="Vitest 4" />
+<img src="https://img.shields.io/badge/Testing_Library-16332d?style=flat-square&logo=testinglibrary&logoColor=2ebd85" alt="React Testing Library" />
+<img src="https://img.shields.io/badge/Docker-16332d?style=flat-square&logo=docker&logoColor=2ebd85" alt="Docker" />
+</p>
+
+<br />
+
+## ◆ Deploy
+
+| Target | How |
+| :-- | :-- |
+| **Render** | [`render.yaml`](render.yaml) builds the [`Dockerfile`](Dockerfile), health-checked on `/api/healthz`. Set `NODE_ENV`, `PORT`, `MONGODB_URI` and any optional keys. |
+| **Vercel** | [`vercel.json`](vercel.json) + [`api/index.js`](api/index.js) serve `/api/*` serverless beside the static `client/dist`. |
+| **Anywhere with Docker** | [`DEPLOYMENT.md`](DEPLOYMENT.md) covers Compose, AWS ECS Fargate, Cloud Run, Caddy TLS and SRE probes. |
+
+<br />
+
+## ◆ Reference
+
+All money is **integer paise** (`₹1.00 = 100`), all dates `YYYY-MM-DD`. Workspace routes require a signed-in member and a CSRF header.
+
+<details>
+<summary><b>API endpoints</b></summary>
+
+<br />
+
+**Health & auth**
+
+| Method | Endpoint | Purpose |
+| :-- | :-- | :-- |
+| `GET` | `/api/health` · `/api/healthz` · `/api/readyz` | Service status, liveness, readiness |
+| `POST` | `/api/auth/register` · `/login` · `/logout` | Session authentication |
+| `POST` | `/api/auth/recovery-codes` · `/recover` | One-time recovery codes |
+| `DELETE` | `/api/auth/account` | DPDP account erasure |
+
+**Workspaces & engines**
+
+| Method | Endpoint | Purpose |
+| :-- | :-- | :-- |
+| `POST` | `/api/workspaces/demo` | Provision a demo workspace |
+| `GET` `POST` | `/api/workspaces` | List or create businesses |
+| `PATCH` `DELETE` | `/api/workspaces/:id` | Update or erase (Owner) |
+| `POST` | `/api/workspaces/:id/imports/inspect` | Parse CSV / XLSX / JSON / XML |
+| `POST` | `/api/workspaces/:id/imports/:batchId/commit` | Idempotent import commit |
+| `GET` | `/api/workspaces/:id/forecast` | 90-day forecast (`?horizonDays=`) |
+| `POST` | `/api/workspaces/:id/shock/analyze` | Delay stress test |
+| `POST` | `/api/workspaces/:id/rescue/analyze` | Pareto rescue plans |
+| `POST` | `/api/workspaces/:id/orders/analyze` | Order advance requirement |
+
+**AI, channels & trust**
+
+| Method | Endpoint | Purpose |
+| :-- | :-- | :-- |
+| `POST` | `/api/workspaces/:id/copilot/chat` | Fin-RAG copilot |
+| `GET` `POST` | `/api/workspaces/:id/telegram/status` · `/link-code` · `/unlink` | Telegram linking |
+| `POST` | `/api/webhooks/telegram` | Telegram updates (text + voice) |
+| `POST` `GET` | `/api/workspaces/:id/sync/*` | Tally sync & review queue |
+| `POST` | `/api/workspaces/:id/bank/*` | Bank matching |
+| `GET` | `/api/workspaces/:id/trust/audit` · `/export` | Audit log & data export |
+| `POST` | `/api/capture-automation/messages` | Supervised WhatsApp captures |
+| `POST` | `/api/webhooks/razorpay` | Verified payment confirmation |
+
+</details>
+
+<details>
+<summary><b>Project layout</b></summary>
+
+<br />
 
 ```text
 Fin-Copilot/
-├── api/                         # Vercel serverless Express entrypoint
-├── client/                      # React 19 + Vite frontend SPA
-│   ├── public/                  # Brand assets, SW/manifest, Tally agent, templates, workflows
-│   └── src/
-│       ├── app/                 # Root App shell, routing, navigation & logo
-│       ├── components/          # Reusable UI (TrustCenter, TelegramConnect, PillNav, modals)
-│       ├── i18n/                # EN / HI / KN translations
-│       ├── pages/               # Outlook, OrderAnalyzer, RescuePlanner, CashShockLab, Copilot, Operations, SetupImport
-│       ├── services/            # Frontend API/session clients
-│       └── utils/               # Formatting & client QR SVG helpers
-├── server/                      # Express API, MongoDB models & domain engines
-│   ├── scripts/                 # DB check, demo runner, real-world seed, integration checks
+├── client/src/
+│   ├── app/            App shell, routing, navigation
+│   ├── pages/          Outlook · RescuePlanner · CashShockLab · OrderAnalyzer
+│   │                   Copilot · Operations · ActionCenter · SetupImport
+│   ├── components/     Engines, desks, PillNav, FeatureSearch, PageSections
+│   ├── search/         Feature search index and result isolation
+│   ├── i18n/           English · Hindi · Kannada
+│   └── services/       API and session clients
+├── server/
 │   ├── src/
-│   │   ├── config/              # Environment, DB, and runtime configuration
-│   │   ├── controllers/         # HTTP request handlers
-│   │   ├── middleware/          # Session auth, CSRF, rate limiting, RBAC, uploads
-│   │   ├── models/              # Mongoose schemas (BusinessWorkspace, LedgerItem, TelegramLink, etc.)
-│   │   ├── routes/              # REST API & webhook routes
-│   │   ├── services/            # Finance, Rescue, Orders, Imports, AI/Telegram Fin-RAG, Tally, Bank
-│   │   └── validators/          # Zod input schemas
-│   └── tests/                   # Vitest + Supertest + RTL suite (55 files, 295 tests)
-├── docs/                        # Architecture specs, API contract, auth, backup/restore, acceptance docs
-├── fixtures/                    # Synthetic CSV & multi-tenant demo datasets
-├── AGENTS.md                    # Repository engineering & testing guidelines
-├── DEPLOYMENT.md                # Docker, ECS, Cloud Run & SSL deployment runbook
-├── Dockerfile                   # Multi-stage production container build
-├── docker-compose.yml           # App + MongoDB 7.0 local/staging orchestration
-├── render.yaml                  # Render Docker web service configuration
-├── vercel.json                  # Vercel build & /api/* rewrite configuration
-├── design.md                    # Kavach visual & UI design guidelines
-└── package.json                 # Monorepo root scripts
+│   │   ├── routes/ controllers/ middleware/ validators/
+│   │   ├── models/     Mongoose schemas
+│   │   └── services/   finance/forecast.js and every engine built on it
+│   ├── scripts/        demo runner, seeders, DB checks
+│   └── tests/          Vitest · Supertest · Testing Library
+├── fixtures/           Synthetic CSVs
+├── docs/               Specs, API contract, auth, backup & restore
+├── api/                Vercel entrypoint
+└── Dockerfile · docker-compose.yml · render.yaml · vercel.json
 ```
+
+</details>
+
+<details>
+<summary><b>Contributing</b></summary>
+
+<br />
+
+Read [`AGENTS.md`](AGENTS.md) first — it covers formatting, test naming, the integer-paise and `YYYY-MM-DD` rules, and the security boundaries every financial API must keep. Forecast maths lives only in `server/src/services/finance/forecast.js`; rescue and order engines reuse it.
+
+</details>
+
+<br />
 
 ---
 
-## Repository Notes
+<div align="center">
 
-- **Contributing & Code Conventions:** See [`AGENTS.md`](AGENTS.md) for formatting, testing rules, integer-paise money rules, and security boundaries.
-- **Licensing:** No standalone `LICENSE` file is currently distributed in the repository root; consult the repository owner before redistributing.
+<img src="client/src/app/logo.svg" width="28" alt="" />
+
+<sub><b>Kavach</b> — <i>kavach</i> (कवच) means armour.<br />Built for the suppliers who keep India's factories running.</sub>
+
+<br /><br />
+
+<sub>No standalone licence file is distributed yet — ask the repository owner before redistributing.</sub>
+
+</div>
