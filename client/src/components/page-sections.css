@@ -1,14 +1,12 @@
 /* Grouped page sections with a sticky jump bar. Uses the existing theme tokens only. */
-/* Full-width band so content scrolls under a blurred strip, like the app header above it. */
+/* Full-width sticky band; transparent so only the pill bar floats over the content. */
 .page-section-band {
   position: sticky;
   top: var(--page-section-top, 88px);
   z-index: 40;
   margin: -8px -24px;
   padding: 8px 24px;
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  background: color-mix(in srgb, var(--bg) 72%, transparent);
+  background: transparent;
 }
 
 .page-section-nav {
